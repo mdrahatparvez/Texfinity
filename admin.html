@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>TEXFINITY Admin</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --indigo:#1f2a4d; --indigo-2:#2b3a69; --chalk:#f1f2ee; --card:#ffffff; --line:#d9dce2;
+  --ink:#161a26; --muted:#667085; --thread:#c8402f; --ok:#1d7a4d; --warn:#a15c00;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--chalk);color:var(--ink);font:16px/1.5 "Instrument Sans",system-ui,sans-serif}
+h1,h2,h3{font-family:"Bricolage Grotesque",sans-serif;margin:0;letter-spacing:-.01em}
+button,input,select{font:inherit}
+:focus-visible{outline:3px solid #7f9cf5;outline-offset:2px}
+.hidden{display:none!important}
+
+/* auth screens */
+.auth{min-height:100vh;display:grid;place-items:center;padding:20px}
+.panel{width:100%;max-width:400px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:28px}
+.panel h1{font-size:1.7rem;color:var(--indigo)}
+.panel p.sub{color:var(--muted);margin:6px 0 20px}
+label{display:block;font-weight:600;font-size:.9rem;margin:14px 0 6px}
+input[type=text],input[type=password],input[type=email],select{
+  width:100%;padding:11px 12px;border:1px solid #b9bfca;border-radius:8px;background:#fff;color:var(--ink)}
+.pw{position:relative}
+.pw button{position:absolute;right:6px;top:50%;transform:translateY(-50%);border:0;background:none;color:var(--indigo);font-weight:600;padding:6px 8px;cursor:pointer}
+.btn{border:0;border-radius:8px;padding:11px 18px;font-weight:600;cursor:pointer;background:var(--indigo);color:#fff}
+.btn:hover{background:var(--indigo-2)}
+.btn[disabled]{opacity:.6;cursor:wait}
+.btn.ghost{background:transparent;color:var(--indigo);border:1px solid var(--indigo)}
+.btn.small{padding:6px 12px;font-size:.88rem}
+.btn.danger{background:var(--thread)}
+.full{width:100%;margin-top:20px}
+.link{background:none;border:0;color:var(--indigo);text-decoration:underline;cursor:pointer;padding:0;margin-top:14px}
+.msg{margin-top:14px;padding:10px 12px;border-radius:8px;font-size:.92rem}
+.msg.err{background:#fdeceb;color:#8d2418}
+.msg.ok{background:#e6f4ec;color:#14573a}
+
+/* app shell */
+.bar{background:var(--indigo);color:#fff;display:flex;align-items:center;gap:12px;padding:12px 16px;flex-wrap:wrap}
+.bar h2{font-size:1.15rem;margin-right:auto}
+.bar .who{font-size:.9rem;opacity:.9}
+.bar .btn{background:rgba(255,255,255,.14)}
+nav{display:flex;gap:4px;padding:10px 12px 0;border-bottom:1px solid var(--line);background:var(--card);overflow-x:auto}
+nav button{border:0;background:none;padding:10px 14px;font-weight:600;color:var(--muted);cursor:pointer;border-bottom:3px solid transparent;white-space:nowrap}
+nav button[aria-selected=true]{color:var(--indigo);border-bottom-color:var(--indigo)}
+main{padding:20px 16px;max-width:1000px;margin:0 auto}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px;margin-bottom:16px}
+.head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px;flex-wrap:wrap}
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:.92rem}
+th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--muted);font-weight:600}
+.tag{display:inline-block;padding:2px 9px;border-radius:999px;font-size:.8rem;font-weight:600;background:#e8eaf3;color:var(--indigo)}
+.tag.active{background:#e6f4ec;color:var(--ok)}
+.tag.disabled{background:#fdeceb;color:#8d2418}
+.mods{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px 14px}
+.mods div{display:flex;flex-direction:column}
+.mods label{margin:0 0 3px;font-weight:500;font-size:.85rem;text-transform:capitalize}
+.later{color:var(--muted);font-size:.92rem}
+dialog{border:0;border-radius:14px;padding:22px;width:min(560px,94vw);max-height:90vh;overflow:auto}
+dialog::backdrop{background:rgba(22,26,38,.5)}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:18px}
+.temp{font:600 1.1rem/1.4 ui-monospace,Menlo,Consolas,monospace;background:#f3f4f7;border:1px dashed #98a0b3;padding:10px;border-radius:8px;word-break:break-all;user-select:all}
+@media (prefers-reduced-motion:no-preference){ .btn{transition:background .15s} }
+</style>
+</head>
+<body>
+
+<!-- Sign in -->
+<section class="auth" id="v-login">
+  <form class="panel" id="f-login" autocomplete="on">
+    <h1>TEXFINITY Admin</h1>
+    <p class="sub">Sign in to manage the store.</p>
+    <label for="l-user">Username</label>
+    <input type="text" id="l-user" name="username" autocomplete="username" required>
+    <label for="l-pass">Password</label>
+    <div class="pw"><input type="password" id="l-pass" name="password" autocomplete="current-password" required>
+      <button type="button" data-toggle="l-pass">Show</button></div>
+    <div class="msg err hidden" id="m-login" role="alert"></div>
+    <button class="btn full" type="submit">Sign in</button>
+    <button class="link" type="button" id="to-forgot">Forgot password?</button>
+  </form>
+</section>
+
+<!-- Forgot / reset -->
+<section class="auth hidden" id="v-forgot">
+  <div class="panel">
+    <h1>Reset password</h1>
+    <form id="f-req">
+      <p class="sub">Enter your username or email. We send a 6-digit code to the email on your account.</p>
+      <label for="r-user">Username or email</label>
+      <input type="text" id="r-user" required>
+      <button class="btn full" type="submit">Send code</button>
+    </form>
+    <form id="f-conf" class="hidden">
+      <p class="sub">Enter the code from your email and choose a new password.</p>
+      <label for="r-otp">6-digit code</label>
+      <input type="text" id="r-otp" inputmode="numeric" autocomplete="one-time-code" maxlength="6" required>
+      <label for="r-new">New password</label>
+      <div class="pw"><input type="password" id="r-new" autocomplete="new-password" required>
+        <button type="button" data-toggle="r-new">Show</button></div>
+      <button class="btn full" type="submit">Save new password</button>
+    </form>
+    <div class="msg hidden" id="m-forgot" role="alert"></div>
+    <button class="link" type="button" id="to-login">Back to sign in</button>
+  </div>
+</section>
+
+<!-- Forced password change -->
+<section class="auth hidden" id="v-force">
+  <form class="panel" id="f-force">
+    <h1>Set a new password</h1>
+    <p class="sub">You are using a temporary password. Choose your own to continue.</p>
+    <label for="f-cur">Temporary password</label>
+    <div class="pw"><input type="password" id="f-cur" autocomplete="current-password" required>
+      <button type="button" data-toggle="f-cur">Show</button></div>
+    <label for="f-new">New password (8+ characters, letters and numbers)</label>
+    <div class="pw"><input type="password" id="f-new" autocomplete="new-password" required>
+      <button type="button" data-toggle="f-new">Show</button></div>
+    <div class="msg err hidden" id="m-force" role="alert"></div>
+    <button class="btn full" type="submit">Save password</button>
+    <button class="link" type="button" id="force-out">Sign out</button>
+  </form>
+</section>
+
+<!-- App -->
+<div id="v-app" class="hidden">
+  <div class="bar">
+    <h2>TEXFINITY</h2>
+    <span class="who" id="who"></span>
+    <button class="btn small" id="b-out">Sign out</button>
+  </div>
+  <nav id="nav" role="tablist"></nav>
+  <main id="main"></main>
+</div>
+
+<dialog id="dlg"></dialog>
+
+<script src="config.js"></script>
+<script>
+(function(){
+'use strict';
+var CFG = window.TEXFINITY_CONFIG || {};
+var MODULES = ['orders','products','categories','customers','inventory','purchase','sales','payments','due','returns','courier','reports','settings','activity'];
+var me = null, tab = 'home', resetUser = '';
+
+function $(id){ return document.getElementById(id); }
+function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+function show(id){ ['v-login','v-forgot','v-force','v-app'].forEach(function(v){ $(v).classList.toggle('hidden', v !== id); }); }
+function note(el, text, ok){ el.textContent = text; el.className = 'msg ' + (ok ? 'ok' : 'err'); }
+function clearNote(el){ el.className = 'msg hidden'; el.textContent = ''; }
+function busy(btn, on, label){ if(on){ btn.dataset.l = btn.textContent; btn.textContent = label || 'Please wait…'; btn.disabled = true; } else { btn.textContent = btn.dataset.l || btn.textContent; btn.disabled = false; } }
+
+async function api(action, data, auth){
+  if(!CFG.API_URL || CFG.API_URL.indexOf('PASTE_') === 0) throw new Error('API_URL is not set in config.js.');
+  var body = { action: action, data: data || {} };
+  if(auth !== false) body.token = sessionStorage.getItem('tx_token');
+  var res;
+  try {
+    res = await fetch(CFG.API_URL, { method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify(body) });
+  } catch(e){ throw new Error('Cannot reach the server. Check your connection and the API_URL in config.js.'); }
+  var j;
+  try { j = await res.json(); } catch(e){ throw new Error('The server sent an unexpected reply. Check that the web app is deployed with access set to Anyone.'); }
+  if(!j.ok){
+    if(j.code === 'auth'){ sessionStorage.removeItem('tx_token'); me = null; show('v-login'); }
+    throw new Error(j.error || 'Request failed.');
+  }
+  return j.data;
+}
+
+/* show/hide password */
+document.addEventListener('click', function(e){
+  var t = e.target.closest('[data-toggle]');
+  if(!t) return;
+  var inp = $(t.dataset.toggle);
+  var hide = inp.type === 'password';
+  inp.type = hide ? 'text' : 'password';
+  t.textContent = hide ? 'Hide' : 'Show';
+});
+
+/* sign in */
+$('f-login').addEventListener('submit', async function(e){
+  e.preventDefault();
+  var btn = e.submitter, m = $('m-login'); clearNote(m); busy(btn, true, 'Signing in…');
+  try {
+    var r = await api('login', { username: $('l-user').value, password: $('l-pass').value }, false);
+    sessionStorage.setItem('tx_token', r.token);
+    $('l-pass').value = '';
+    me = r.user; enter();
+  } catch(err){ note(m, err.message); }
+  busy(btn, false);
+});
+
+function enter(){
+  if(me.must_change){ show('v-force'); return; }
+  $('who').textContent = me.full_name + ' · ' + me.role;
+  tab = 'home'; buildNav(); show('v-app'); render();
+}
+
+/* forced change */
+$('f-force').addEventListener('submit', async function(e){
+  e.preventDefault();
+  var btn = e.submitter, m = $('m-force'); clearNote(m); busy(btn, true, 'Saving…');
+  try {
+    var r = await api('changePassword', { current: $('f-cur').value, next: $('f-new').value });
+    me = r.user; $('f-cur').value = ''; $('f-new').value = ''; enter();
+  } catch(err){ note(m, err.message); }
+  busy(btn, false);
+});
+$('force-out').addEventListener('click', signOut);
+
+/* reset */
+$('to-forgot').addEventListener('click', function(){ show('v-forgot'); });
+$('to-login').addEventListener('click', function(){ show('v-login'); });
+$('f-req').addEventListener('submit', async function(e){
+  e.preventDefault();
+  var btn = e.submitter, m = $('m-forgot'); clearNote(m); busy(btn, true, 'Sending…');
+  try {
+    resetUser = $('r-user').value;
+    var r = await api('requestReset', { username: resetUser }, false);
+    note(m, r.message, true);
+    $('f-req').classList.add('hidden'); $('f-conf').classList.remove('hidden');
+  } catch(err){ note(m, err.message); }
+  busy(btn, false);
+});
+$('f-conf').addEventListener('submit', async function(e){
+  e.preventDefault();
+  var btn = e.submitter, m = $('m-forgot'); clearNote(m); busy(btn, true, 'Saving…');
+  try {
+    await api('confirmReset', { username: resetUser, otp: $('r-otp').value, next: $('r-new').value }, false);
+    $('r-otp').value = ''; $('r-new').value = '';
+    $('f-conf').classList.add('hidden'); $('f-req').classList.remove('hidden');
+    show('v-login'); note($('m-login'), 'Password changed. Sign in with the new password.', true);
+  } catch(err){ note(m, err.message); }
+  busy(btn, false);
+});
+
+async function signOut(){
+  try { await api('logout'); } catch(e){}
+  sessionStorage.removeItem('tx_token'); me = null; show('v-login');
+}
+$('b-out').addEventListener('click', signOut);
+
+/* nav */
+function buildNav(){
+  var items = [['home','Home']];
+  if(me.role === 'owner') items.push(['team','Team']);
+  if(me.permissions.modules.activity !== 'none') items.push(['activity','Activity log']);
+  items.push(['account','My account']);
+  $('nav').innerHTML = items.map(function(i){
+    return '<button role="tab" data-tab="' + i[0] + '" aria-selected="' + (tab === i[0]) + '">' + i[1] + '</button>';
+  }).join('');
+}
+$('nav').addEventListener('click', function(e){
+  var b = e.target.closest('[data-tab]'); if(!b) return;
+  tab = b.dataset.tab; buildNav(); render();
+});
+
+function render(){
+  var main = $('main');
+  if(tab === 'home') return home(main);
+  if(tab === 'team') return team(main);
+  if(tab === 'activity') return activity(main);
+  if(tab === 'account') return account(main);
+}
+
+function home(main){
+  var rows = MODULES.map(function(m){
+    return '<tr><td style="text-transform:capitalize">' + esc(m) + '</td><td>' + esc(me.permissions.modules[m]) + '</td></tr>';
+  }).join('');
+  main.innerHTML = '<div class="card"><h2>Welcome, ' + esc(me.full_name) + '</h2>' +
+    '<p class="later">Products, orders, inventory and the other modules arrive in the next phases. This is your access:</p>' +
+    '<div class="table-wrap"><table><thead><tr><th>Module</th><th>Access</th></tr></thead><tbody>' + rows + '</tbody></table></div>' +
+    '<p class="later">Cost price and profit: ' + (me.permissions.viewCost ? 'allowed' : 'hidden') + '</p></div>';
+}
+
+/* team */
+async function team(main){
+  main.innerHTML = '<div class="card">Loading…</div>';
+  try {
+    var r = await api('listUsers');
+    var rows = r.users.map(function(u){
+      var act = u.role === 'owner' ? '' :
+        '<button class="btn small ghost" data-edit="' + esc(u.user_id) + '">Edit</button> ' +
+        '<button class="btn small ghost" data-pw="' + esc(u.user_id) + '">Reset password</button>';
+      return '<tr><td>' + esc(u.full_name) + '<br><span class="later">' + esc(u.username) + '</span></td>' +
+        '<td>' + esc(u.role) + '</td><td><span class="tag ' + esc(u.status) + '">' + esc(u.status) + '</span></td>' +
+        '<td>' + act + '</td></tr>';
+    }).join('');
+    main.innerHTML = '<div class="card"><div class="head"><h2>Team</h2><button class="btn" id="add-user">Add user</button></div>' +
+      '<div class="table-wrap"><table><thead><tr><th>Name</th><th>Role</th><th>Status</th><th></th></tr></thead><tbody>' + rows + '</tbody></table></div></div>';
+    window._users = r.users;
+    $('add-user').onclick = function(){ userForm(null); };
+    main.querySelectorAll('[data-edit]').forEach(function(b){ b.onclick = function(){ userForm(b.dataset.edit); }; });
+    main.querySelectorAll('[data-pw]').forEach(function(b){ b.onclick = function(){ resetPw(b.dataset.pw); }; });
+  } catch(err){ main.innerHTML = '<div class="card"><div class="msg err">' + esc(err.message) + '</div></div>'; }
+}
+
+function permFields(p){
+  return '<h3 style="margin-top:20px;font-size:1rem">Module access</h3><div class="mods">' + MODULES.map(function(m){
+    var v = (p && p.modules && p.modules[m]) || 'none';
+    return '<div><label for="p-' + m + '">' + m + '</label><select id="p-' + m + '">' +
+      ['none','view','edit'].map(function(l){ return '<option value="' + l + '"' + (l === v ? ' selected' : '') + '>' + l + '</option>'; }).join('') +
+      '</select></div>';
+  }).join('') + '</div><label style="display:flex;gap:8px;align-items:center;margin-top:16px"><input type="checkbox" id="p-cost"' +
+    (p && p.viewCost ? ' checked' : '') + '> Can see cost price and profit</label>';
+}
+function readPerms(){
+  var out = { modules: {}, viewCost: $('p-cost').checked };
+  MODULES.forEach(function(m){ out.modules[m] = $('p-' + m).value; });
+  return out;
+}
+
+function userForm(id){
+  var u = id ? window._users.filter(function(x){ return x.user_id === id; })[0] : null;
+  var d = $('dlg');
+  d.innerHTML = '<form id="f-user"><h2>' + (u ? 'Edit user' : 'Add user') + '</h2>' +
+    '<label for="u-name">Full name</label><input type="text" id="u-name" value="' + esc(u ? u.full_name : '') + '" required>' +
+    (u ? '' : '<label for="u-user">Username</label><input type="text" id="u-user" autocapitalize="none" required>') +
+    '<label for="u-mail">Email (needed for password reset)</label><input type="email" id="u-mail" value="' + esc(u ? u.email : '') + '">' +
+    '<label for="u-role">Role</label><select id="u-role">' +
+      ['employee','partner'].map(function(r){ return '<option value="' + r + '"' + (u && u.role === r ? ' selected' : '') + '>' + r + '</option>'; }).join('') + '</select>' +
+    (u ? '<label for="u-status">Status</label><select id="u-status"><option value="active"' + (u.status === 'active' ? ' selected' : '') + '>active</option><option value="disabled"' + (u.status === 'disabled' ? ' selected' : '') + '>disabled</option></select>' : '') +
+    permFields(u ? u.permissions : null) +
+    '<div class="msg err hidden" id="m-user" role="alert"></div>' +
+    '<div class="row"><button class="btn" type="submit">' + (u ? 'Save changes' : 'Create user') + '</button><button class="btn ghost" type="button" id="u-cancel">Cancel</button></div></form>';
+  d.showModal();
+  $('u-cancel').onclick = function(){ d.close(); };
+  $('f-user').onsubmit = async function(e){
+    e.preventDefault();
+    var btn = e.submitter, m = $('m-user'); clearNote(m); busy(btn, true, 'Saving…');
+    try {
+      var data = { full_name: $('u-name').value, email: $('u-mail').value, role: $('u-role').value, permissions: readPerms() };
+      if(u){ data.user_id = u.user_id; data.status = $('u-status').value; await api('updateUser', data); d.close(); team($('main')); }
+      else {
+        data.username = $('u-user').value;
+        var r = await api('createUser', data);
+        tempBox('User created', r.user.username, r.temp_password);
+        team($('main'));
+      }
+    } catch(err){ note(m, err.message); }
+    busy(btn, false);
+  };
+}
+
+function tempBox(title, username, pw){
+  var d = $('dlg');
+  d.innerHTML = '<h2>' + esc(title) + '</h2><p>Give these details to <strong>' + esc(username) + '</strong>. The password is shown only once and must be changed at first sign-in.</p>' +
+    '<div class="temp">' + esc(pw) + '</div><div class="row"><button class="btn" id="t-copy">Copy password</button><button class="btn ghost" id="t-close">Done</button></div>';
+  if(!d.open) d.showModal();
+  $('t-copy').onclick = function(){ if(navigator.clipboard) navigator.clipboard.writeText(pw).then(function(){ $('t-copy').textContent = 'Copied'; }); };
+  $('t-close').onclick = function(){ d.close(); };
+}
+
+async function resetPw(id){
+  var u = window._users.filter(function(x){ return x.user_id === id; })[0];
+  if(!confirm('Reset the password for ' + u.full_name + '? They will be signed out.')) return;
+  try {
+    var r = await api('resetUserPassword', { user_id: id });
+    tempBox('Password reset', u.username, r.temp_password);
+  } catch(err){ alert(err.message); }
+}
+
+/* activity */
+async function activity(main){
+  main.innerHTML = '<div class="card">Loading…</div>';
+  try {
+    var r = await api('listActivity', { limit: 200 });
+    var rows = r.logs.map(function(l){
+      return '<tr><td>' + esc(String(l.time).replace('T',' ').slice(0,19)) + '</td><td>' + esc(l.username) + '</td><td>' + esc(l.action) + '</td><td>' + esc(l.details) + '</td></tr>';
+    }).join('');
+    main.innerHTML = '<div class="card"><div class="head"><h2>Activity log</h2></div><div class="table-wrap"><table><thead><tr><th>Time</th><th>User</th><th>Action</th><th>Details</th></tr></thead><tbody>' +
+      (rows || '<tr><td colspan="4" class="later">No activity yet.</td></tr>') + '</tbody></table></div></div>';
+  } catch(err){ main.innerHTML = '<div class="card"><div class="msg err">' + esc(err.message) + '</div></div>'; }
+}
+
+/* account */
+function account(main){
+  main.innerHTML = '<div class="card" style="max-width:420px"><h2>Change password</h2>' +
+    '<form id="f-acc"><label for="a-cur">Current password</label><div class="pw"><input type="password" id="a-cur" autocomplete="current-password" required><button type="button" data-toggle="a-cur">Show</button></div>' +
+    '<label for="a-new">New password</label><div class="pw"><input type="password" id="a-new" autocomplete="new-password" required><button type="button" data-toggle="a-new">Show</button></div>' +
+    '<div class="msg hidden" id="m-acc" role="alert"></div><button class="btn full" type="submit">Change password</button></form></div>';
+  $('f-acc').onsubmit = async function(e){
+    e.preventDefault();
+    var btn = e.submitter, m = $('m-acc'); clearNote(m); busy(btn, true, 'Saving…');
+    try {
+      await api('changePassword', { current: $('a-cur').value, next: $('a-new').value });
+      $('a-cur').value = ''; $('a-new').value = ''; note(m, 'Password changed. Other devices were signed out.', true);
+    } catch(err){ note(m, err.message); }
+    busy(btn, false);
+  };
+}
+
+/* restore session on load */
+(async function(){
+  if(sessionStorage.getItem('tx_token')){
+    try { var r = await api('me'); me = r.user; enter(); return; } catch(e){}
+  }
+  show('v-login');
+})();
+})();
+</script>
+</body>
+</html>
