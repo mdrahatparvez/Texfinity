@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TEXFINITY — Opening soon</title>
+<meta name="description" content="TEXFINITY is an online clothing store. The shop opens soon.">
+<meta property="og:title" content="TEXFINITY — Opening soon">
+<meta property="og:description" content="Our online clothing store opens soon.">
+<meta property="og:image" content="assets/cover.png">
+<link rel="icon" href="assets/logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,800&family=Instrument+Sans:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --indigo:#1f2a4d; --chalk:#f1f2ee; --thread:#c8402f; --ink:#161a26;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark){ :root{ --chalk:#f1f2ee; } }
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{
+  font-family:"Instrument Sans",system-ui,sans-serif; color:var(--chalk);
+  background:var(--indigo) url("assets/cover.png") center/cover no-repeat;
+  display:flex; flex-direction:column; min-height:100%;
+}
+.veil{position:fixed;inset:0;background:linear-gradient(180deg,rgba(31,42,77,.55),rgba(22,26,38,.88));z-index:0}
+header,main,footer{position:relative;z-index:1}
+header{padding:20px clamp(20px,5vw,56px);display:flex;align-items:center;gap:12px}
+header img{height:40px;width:auto;display:block}
+header span{font-family:"Bricolage Grotesque",sans-serif;font-weight:800;letter-spacing:.04em;font-size:1.1rem}
+main{flex:1;display:flex;flex-direction:column;justify-content:center;padding:0 clamp(20px,5vw,56px)}
+h1{
+  font-family:"Bricolage Grotesque",sans-serif;font-weight:800;margin:0;
+  font-size:clamp(2.6rem,11vw,7.5rem);line-height:.95;letter-spacing:-.02em;
+}
+p{max-width:34ch;font-size:1.15rem;line-height:1.5;margin:20px 0 0;color:rgba(241,242,238,.88)}
+.links{display:flex;gap:14px;flex-wrap:wrap;margin-top:28px}
+.links a{
+  color:var(--chalk);text-decoration:none;border:1.5px solid rgba(241,242,238,.7);
+  padding:11px 20px;border-radius:999px;font-weight:500;
+}
+.links a:hover,.links a:focus-visible{background:var(--chalk);color:var(--indigo);outline:none}
+footer{padding:20px clamp(20px,5vw,56px);font-size:.85rem;color:rgba(241,242,238,.7)}
+</style>
+</head>
+<body>
+<div class="veil"></div>
+<header>
+  <img src="assets/logo.png" alt="" onerror="this.remove()">
+  <span id="brand">TEXFINITY</span>
+</header>
+<main>
+  <h1>Clothes made<br>to be worn on repeat.</h1>
+  <p>The TEXFINITY shop opens soon. Follow us to see the first collection.</p>
+  <div class="links" id="links"></div>
+</main>
+<footer>© <span id="year"></span> TEXFINITY</footer>
+<script src="config.js"></script>
+<script>
+(function(){
+  var c = window.TEXFINITY_CONFIG || {};
+  document.getElementById('year').textContent = new Date().getFullYear();
+  if (c.BRAND) document.getElementById('brand').textContent = c.BRAND;
+  var box = document.getElementById('links');
+  function add(label, href){
+    if(!href) return;
+    var a = document.createElement('a');
+    a.textContent = label; a.href = href; if (href.indexOf('tel:') !== 0) { a.target = '_blank'; a.rel = 'noopener'; }
+    box.appendChild(a);
+  }
+  add('Facebook', c.FACEBOOK);
+  add('Instagram', c.INSTAGRAM);
+  if (c.PHONE) add('Call us', 'tel:' + String(c.PHONE).replace(/[^\d+]/g,''));
+  if (c.WHATSAPP) add('WhatsApp', 'https://wa.me/' + String(c.WHATSAPP).replace(/\D/g,''));
+})();
+</script>
+</body>
+</html>
