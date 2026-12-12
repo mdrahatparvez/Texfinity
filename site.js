@@ -70,7 +70,7 @@ function cardPrice(p) {
 function chrome() {
   var s = S.settings || {}, brand = esc(s.brand_name || CFG.BRAND || 'TEXFINITY');
   $('top').innerHTML = '<header class="hd"><div class="wrap hd-in"><a class="brand" href="home.html"><img src="assets/logo.png" alt="" onerror="this.remove()"><span>' + brand + '</span></a>' +
-    '<nav class="nav" aria-label="Main"><a href="home.html">Home</a><a href="shop.html">Shop</a><a href="page.html?p=contact">Contact</a></nav>' +
+    '<nav class="nav" aria-label="Main"><a href="home.html">Home</a><a href="shop.html">Shop</a><a href="track.html">Track order</a><a href="page.html?p=contact">Contact</a></nav>' +
     '<form class="srch" action="shop.html"><input name="q" type="search" placeholder="Search clothes" aria-label="Search products"></form>' +
     '<a class="cartlink" href="cart.html" aria-label="Cart">Cart <b id="cbadge">0</b></a></div></header>';
   var links = '';
@@ -265,7 +265,7 @@ async function pageCart() {
       (thr > 0 && !free && zones.length ? '<p class="muted" style="font-size:.85rem;margin:2px 0">Free delivery on orders of ' + taka(thr) + ' or more.</p>' : '') +
       '<div class="r t"><span>Total</span><span>' + taka(grand) + '</span></div>' +
       (bad ? '<p class="note err">Remove sold-out items to continue.</p>' : '') +
-      '<button class="btn block off" disabled style="margin-top:14px">Checkout opens in the next update</button>' +
+      (bad ? '<button class="btn block off" disabled style="margin-top:14px">Checkout</button>' : '<a class="btn block" href="checkout.html" style="margin-top:14px">Checkout</a>') +
       '<a class="btn ghost block" href="shop.html" style="margin-top:10px">Continue shopping</a></aside></div></div>';
     var zs = $('z-sel'); if (zs) zs.onchange = function () { zoneIdx = Number(zs.value); try { localStorage.setItem('tx_zone', zoneIdx); } catch (e) {} draw(); };
     $('app').onclick = function (e) {
@@ -302,6 +302,143 @@ function pageInfo(cat) {
   $('app').innerHTML = '<div class="wrap"><article class="page"><h1>' + t[0] + '</h1>' + t[1] + '</article></div>';
 }
 
+
+/* ---------- Checkout ---------- */
+var DIVISIONS = ['Barishal', 'Chattogram', 'Dhaka', 'Khulna', 'Mymensingh', 'Rajshahi', 'Rangpur', 'Sylhet'];
+var MOBILE_PAY = ['bkash', 'nagad', 'rocket', 'upay'];
+
+function field(id, label, val, opt) {
+  opt = opt || {};
+  return '<div><label for="' + id + '">' + label + (opt.optional ? ' <span class="muted">(optional)</span>' : '') + '</label><input id="' + id + '" type="' + (opt.type || 'text') + '" value="' + esc(val || '') + '"' +
+    (opt.inputmode ? ' inputmode="' + opt.inputmode + '"' : '') + (opt.auto ? ' autocomplete="' + opt.auto + '"' : '') + (opt.ph ? ' placeholder="' + esc(opt.ph) + '"' : '') + '></div>';
+}
+
+async function pageCheckout() {
+  var cat = await catalog(true);
+  var s = cat.settings, zones = s.delivery_zones || [], thr = Number(s.free_delivery_threshold) || 0;
+  var methods = (s.payment_methods || []).filter(function (m) { return m.enabled; });
+  var lines = [], bad = false;
+  getCart().forEach(function (it) {
+    var p = cat.products.filter(function (x) { return x.product_id === it.p; })[0];
+    var v = p && p.variants.filter(function (x) { return x.variant_id === it.v; })[0];
+    if (!p || !v || !v.available || it.q > v.stock) { bad = true; return; }
+    lines.push({ it: it, p: p, v: v, pr: priceInfo(p, v) });
+  });
+  if (!lines.length || bad) {
+    $('app').innerHTML = '<div class="wrap"><h1 style="margin-top:28px;font-size:2.2rem">Checkout</h1><p class="empty">' + (bad ? 'Some items in your cart changed or sold out.' : 'Your cart is empty.') + '</p><a class="btn" href="cart.html">Go to cart</a></div>';
+    return;
+  }
+  if (!methods.length) { showError('No payment method is available right now. Please call us to order.'); return; }
+  var zoneIdx = 0; try { zoneIdx = Math.min(Math.max(zones.length - 1, 0), Math.max(0, Number(localStorage.getItem('tx_zone')) || 0)); } catch (e) {}
+  var saved = {}; try { saved = JSON.parse(localStorage.getItem('tx_cust') || '{}'); } catch (e) {}
+  var payId = methods[0].id;
+
+  function totals() {
+    var sub = 0, disc = 0;
+    lines.forEach(function (l) { sub += l.pr.orig * l.it.q; disc += (l.pr.orig - l.pr.unit) * l.it.q; });
+    var net = sub - disc, free = thr > 0 && net >= thr, z = zones[zoneIdx], ship = zones.length ? (free ? 0 : z.charge) : 0;
+    return { sub: sub, disc: disc, ship: ship, free: free, grand: net + ship };
+  }
+  function summary() {
+    var t = totals();
+    $('co-sum').innerHTML = '<h2 style="font-size:1.3rem;margin-bottom:10px">Order summary</h2>' +
+      lines.map(function (l) { return '<div class="r"><span>' + esc(l.p.name) + ' <span class="muted">' + esc([l.v.size, l.v.color].filter(Boolean).join(' / ')) + ' × ' + l.it.q + '</span></span><span>' + taka(l.pr.unit * l.it.q) + '</span></div>'; }).join('') +
+      '<div class="r" style="border-top:1px solid var(--line);margin-top:8px"><span>Subtotal</span><span>' + taka(t.sub) + '</span></div>' +
+      '<div class="r"><span>Discount</span><span>' + (t.disc ? '−' + taka(t.disc) : taka(0)) + '</span></div>' +
+      '<div class="r"><span>Delivery</span><span>' + (t.free ? 'Free' : taka(t.ship)) + '</span></div>' +
+      '<div class="r t"><span>Total</span><span>' + taka(t.grand) + '</span></div>';
+    payInfo();
+  }
+  function payInfo() {
+    var m = methods.filter(function (x) { return x.id === payId; })[0], t = totals(), box = $('pay-info');
+    if (MOBILE_PAY.indexOf(m.id) >= 0) {
+      box.innerHTML = '<p>Send <b>' + taka(t.grand) + '</b> to <b>' + esc(m.label) + ' ' + esc(m.number) + '</b>' + (m.note ? ' (' + esc(m.note) + ')' : '') + ', then enter the Transaction ID below. We check it before confirming your order.</p>' +
+        '<div class="two">' + field('c-txn', 'Transaction ID', '', { ph: 'e.g. 8N7A6D5C' }) + field('c-payer', 'Number you paid from', '', { optional: true, type: 'tel', inputmode: 'tel' }) + '</div>';
+    } else {
+      box.innerHTML = '<p class="muted">' + (m.id === 'cod' ? 'Pay in cash when your order is delivered.' : 'Pay in cash when you pick up your order.') + (m.note ? ' ' + esc(m.note) : '') + '</p>';
+    }
+  }
+  $('app').innerHTML = '<div class="wrap"><h1 style="margin-top:28px;font-size:2.2rem">Checkout</h1><form id="co" class="cart" novalidate><div>' +
+    '<fieldset><legend>Your details</legend><div class="two">' + field('c-name', 'Full name', saved.name, { auto: 'name' }) + field('c-mobile', 'Mobile number', saved.mobile, { type: 'tel', inputmode: 'tel', auto: 'tel', ph: '01XXXXXXXXX' }) +
+    field('c-alt', 'Alternative mobile', saved.alt_mobile, { optional: true, type: 'tel', inputmode: 'tel' }) + field('c-mail', 'Email', saved.email, { optional: true, type: 'email', auto: 'email' }) + '</div></fieldset>' +
+    '<fieldset><legend>Delivery address</legend><div class="two"><div><label for="c-div">Division</label><select id="c-div"><option value="">Choose…</option>' + DIVISIONS.map(function (d) { return '<option' + (d === saved.division ? ' selected' : '') + '>' + d + '</option>'; }).join('') + '</select></div>' +
+    field('c-dist', 'District', saved.district) + field('c-upz', 'Upazila / Thana', saved.upazila) + field('c-area', 'Area / Locality', saved.area) +
+    field('c-road', 'Road / Street', saved.road) + field('c-house', 'House / Building / Flat', saved.house) + field('c-postal', 'Postal code', saved.postal, { optional: true, inputmode: 'numeric' }) +
+    field('c-map', 'Google Maps location link', '', { optional: true, type: 'url', ph: 'https://maps.google.com/…' }) + '</div>' +
+    '<label for="c-ins">Delivery instructions <span class="muted">(optional)</span></label><input id="c-ins" type="text" maxlength="300"></fieldset>' +
+    '<fieldset><legend>Payment</legend>' + methods.map(function (m, i) { return '<label class="payopt"><input type="radio" name="pay" value="' + esc(m.id) + '"' + (i === 0 ? ' checked' : '') + '> ' + esc(m.label) + '</label>'; }).join('') + '<div id="pay-info"></div></fieldset>' +
+    '<div class="hp" aria-hidden="true"><label>Leave empty<input id="c-web" tabindex="-1" autocomplete="off"></label></div></div>' +
+    '<aside class="sum"><div id="co-sum"></div>' + (zones.length ? '<label for="z-sel"><b>Delivery area</b></label><select id="z-sel">' + zones.map(function (z, i) { return '<option value="' + i + '"' + (i === zoneIdx ? ' selected' : '') + '>' + esc(z.name) + ' — ' + taka(z.charge) + '</option>'; }).join('') + '</select>' : '') +
+    '<p class="note err hidden" id="co-msg" role="alert"></p><button class="btn block thread" type="submit" id="co-go" style="margin-top:12px">Place order</button>' +
+    '<a class="btn ghost block" href="cart.html" style="margin-top:10px">Back to cart</a></aside></form></div>';
+  summary();
+  var zs = $('z-sel'); if (zs) zs.onchange = function () { zoneIdx = Number(zs.value); try { localStorage.setItem('tx_zone', zoneIdx); } catch (e) {} summary(); };
+  [].forEach.call(document.querySelectorAll('input[name=pay]'), function (r) { r.onchange = function () { payId = r.value; payInfo(); }; });
+
+  $('co').onsubmit = async function (e) {
+    e.preventDefault();
+    var msg = $('co-msg'), btn = $('co-go'); msg.classList.add('hidden');
+    function v(id) { var x = $(id); return x ? x.value.trim() : ''; }
+    var cust = { name: v('c-name'), mobile: v('c-mobile'), alt_mobile: v('c-alt'), email: v('c-mail'), division: v('c-div'), district: v('c-dist'), upazila: v('c-upz'), area: v('c-area'), road: v('c-road'), house: v('c-house'), postal: v('c-postal'), map_link: v('c-map'), instructions: v('c-ins') };
+    btn.disabled = true; btn.textContent = 'Placing order…';
+    try {
+      var r = await api('placeOrder', { customer: cust, zone: zones.length ? zones[zoneIdx].name : '', payment_method: payId, transaction_id: v('c-txn'), payer_number: v('c-payer'), website: v('c-web'),
+        items: lines.map(function (l) { return { variant_id: l.v.variant_id, qty: l.it.q }; }) });
+      try { sessionStorage.setItem('tx_last_order', JSON.stringify(r)); localStorage.setItem('tx_cust', JSON.stringify(Object.assign({}, cust, { instructions: '', map_link: '' }))); } catch (er) {}
+      saveCart([]);
+      location.href = 'order.html';
+    } catch (err) {
+      msg.textContent = err.message; msg.classList.remove('hidden'); msg.scrollIntoView({ block: 'center' });
+      btn.disabled = false; btn.textContent = 'Place order';
+    }
+  };
+}
+
+/* ---------- Order confirmation + tracking ---------- */
+function orderBlock(o) {
+  return '<div class="sum" style="margin-top:18px"><h2 style="font-size:1.2rem;margin-bottom:8px">Order ' + esc(o.order_id) + '</h2>' +
+    o.items.map(function (i) { return '<div class="r"><span>' + esc(i.name) + ' <span class="muted">' + esc([i.size, i.color].filter(Boolean).join(' / ')) + ' × ' + i.qty + '</span></span><span>' + taka(i.total) + '</span></div>'; }).join('') +
+    '<div class="r" style="border-top:1px solid var(--line);margin-top:8px"><span>Subtotal</span><span>' + taka(o.subtotal) + '</span></div>' +
+    '<div class="r"><span>Discount</span><span>' + (o.discount ? '−' + taka(o.discount) : taka(0)) + '</span></div>' +
+    '<div class="r"><span>Delivery</span><span>' + (o.delivery_charge ? taka(o.delivery_charge) : 'Free') + '</span></div>' +
+    '<div class="r t"><span>Total</span><span>' + taka(o.grand_total) + '</span></div>' +
+    '<p class="muted" style="margin:10px 0 0">Payment: ' + esc(o.payment_label) + ' · ' + esc(o.payment_status) + '<br>Deliver to: ' + esc(o.customer_name) + ', ' + esc(o.address) + '</p></div>';
+}
+
+function pageOrder() {
+  var r = null; try { r = JSON.parse(sessionStorage.getItem('tx_last_order') || 'null'); } catch (e) {}
+  if (!r) { $('app').innerHTML = '<div class="wrap"><p class="empty" style="padding:50px 0">Looking for your order? <a href="track.html"><b>Track an order</b></a></p></div>'; return; }
+  var o = r.order, mobilePay = MOBILE_PAY.indexOf(o.payment_method) >= 0;
+  $('app').innerHTML = '<div class="wrap"><div class="page" style="max-width:640px"><p class="muted" style="margin-bottom:6px">Thank you</p><h1>Your order is placed</h1>' +
+    '<p>Your order number is <span class="oid">' + esc(o.order_id) + '</span>. Keep it to track your order.</p>' +
+    '<p>' + (mobilePay ? 'We will check your payment, then confirm your order.' : 'We will call or message you to confirm your order.') + '</p>' + orderBlock(o) +
+    '<p style="margin-top:18px"><a class="btn" href="track.html?id=' + encodeURIComponent(o.order_id) + '">Track this order</a> <a class="btn ghost" href="shop.html">Keep shopping</a></p></div></div>';
+}
+
+function pageTrack() {
+  var qs = new URLSearchParams(location.search), saved = {}, last = null;
+  try { saved = JSON.parse(localStorage.getItem('tx_cust') || '{}'); last = JSON.parse(sessionStorage.getItem('tx_last_order') || 'null'); } catch (e) {}
+  var id = qs.get('id') || (last && last.order.order_id) || '';
+  $('app').innerHTML = '<div class="wrap"><div class="page" style="max-width:640px"><h1>Track your order</h1><p>Enter your order number and the mobile number you used when ordering.</p>' +
+    '<form id="tk" class="two" style="margin-top:12px">' + field('t-id', 'Order number', id, { ph: 'TX261212-ABCD' }) + field('t-mob', 'Mobile number', saved.mobile, { type: 'tel', inputmode: 'tel' }) +
+    '<div style="grid-column:1/-1"><button class="btn" type="submit" id="t-go">Track order</button></div></form><p class="note err hidden" id="t-msg" role="alert"></p><div id="t-out"></div></div></div>';
+  $('tk').onsubmit = async function (e) {
+    e.preventDefault();
+    var msg = $('t-msg'), btn = $('t-go'); msg.classList.add('hidden'); $('t-out').innerHTML = '';
+    btn.disabled = true; btn.textContent = 'Checking…';
+    try {
+      var r = await api('trackOrder', { order_id: $('t-id').value, mobile: $('t-mob').value });
+      var o = r.order, steps = ['Pending', 'Confirmed', 'Processing', 'Shipped', 'Delivered'], at = steps.indexOf(o.status);
+      var stop = o.status === 'Cancelled' || o.status === 'Returned';
+      $('t-out').innerHTML = '<div style="margin-top:20px">' + (stop ? '<p class="note err">This order is ' + esc(o.status.toLowerCase()) + '.</p>' :
+        '<ol class="steps">' + steps.map(function (st, i) { return '<li class="' + (i < at ? 'done' : i === at ? 'now' : '') + '">' + st + '</li>'; }).join('') + '</ol>') +
+        orderBlock(o) + (r.timeline.length ? '<h3 style="margin-top:20px">Updates</h3><ul>' + r.timeline.map(function (t) { return '<li>' + esc(t.time) + ' — ' + esc(t.label) + '</li>'; }).join('') + '</ul>' : '') + '</div>';
+    } catch (err) { msg.textContent = err.message; msg.classList.remove('hidden'); }
+    btn.disabled = false; btn.textContent = 'Track order';
+  };
+  if (id && saved.mobile) $('tk').dispatchEvent(new Event('submit', { cancelable: true }));
+}
+
 /* ---------- boot ---------- */
 (async function () {
   var page = document.body.dataset.page;
@@ -310,7 +447,8 @@ function pageInfo(cat) {
     var cat = await catalog(false);
     chrome();
     if (page === 'cart') return pageCart();
-    ({ home: pageHome, shop: pageShop, product: pageProduct, page: pageInfo }[page] || pageHome)(cat);
+    if (page === 'checkout') return pageCheckout();
+    ({ home: pageHome, shop: pageShop, product: pageProduct, page: pageInfo, order: pageOrder, track: pageTrack }[page] || pageHome)(cat);
   } catch (e) { showError(e.message); }
 })();
 })();
