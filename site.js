@@ -351,11 +351,11 @@ async function pageCheckout() {
   }
   function payInfo() {
     var m = methods.filter(function (x) { return x.id === payId; })[0], t = totals(), box = $('pay-info');
-    if (MOBILE_PAY.indexOf(m.id) >= 0) {
+    if (m.needs_txn) {
       box.innerHTML = '<p>Send <b>' + taka(t.grand) + '</b> to <b>' + esc(m.label) + ' ' + esc(m.number) + '</b>' + (m.note ? ' (' + esc(m.note) + ')' : '') + ', then enter the Transaction ID below. We check it before confirming your order.</p>' +
         '<div class="two">' + field('c-txn', 'Transaction ID', '', { ph: 'e.g. 8N7A6D5C' }) + field('c-payer', 'Number you paid from', '', { optional: true, type: 'tel', inputmode: 'tel' }) + '</div>';
     } else {
-      box.innerHTML = '<p class="muted">' + (m.id === 'cod' ? 'Pay in cash when your order is delivered.' : 'Pay in cash when you pick up your order.') + (m.note ? ' ' + esc(m.note) : '') + '</p>';
+      box.innerHTML = '<p class="muted">' + (m.id === 'cod' ? 'Pay in cash when your order is delivered.' : m.id === 'pickup' ? 'Pay in cash when you pick up your order.' : esc(m.number || '')) + (m.note ? ' ' + esc(m.note) : '') + '</p>';
     }
   }
   $('app').innerHTML = '<div class="wrap"><h1 style="margin-top:28px;font-size:2.2rem">Checkout</h1><form id="co" class="cart" novalidate><div>' +
@@ -408,7 +408,7 @@ function orderBlock(o) {
 function pageOrder() {
   var r = null; try { r = JSON.parse(sessionStorage.getItem('tx_last_order') || 'null'); } catch (e) {}
   if (!r) { $('app').innerHTML = '<div class="wrap"><p class="empty" style="padding:50px 0">Looking for your order? <a href="track.html"><b>Track an order</b></a></p></div>'; return; }
-  var o = r.order, mobilePay = MOBILE_PAY.indexOf(o.payment_method) >= 0;
+  var o = r.order, mobilePay = !!o.needs_txn;
   $('app').innerHTML = '<div class="wrap"><div class="page" style="max-width:640px"><p class="muted" style="margin-bottom:6px">Thank you</p><h1>Your order is placed</h1>' +
     '<p>Your order number is <span class="oid">' + esc(o.order_id) + '</span>. Keep it to track your order.</p>' +
     '<p>' + (mobilePay ? 'We will check your payment, then confirm your order.' : 'We will call or message you to confirm your order.') + '</p>' + orderBlock(o) +
