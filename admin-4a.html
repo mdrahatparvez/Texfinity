@@ -1,0 +1,1303 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>TEXFINITY Admin</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --indigo:#1f2a4d; --indigo-2:#2b3a69; --chalk:#f1f2ee; --card:#ffffff; --line:#d9dce2;
+  --ink:#161a26; --muted:#667085; --thread:#c8402f; --ok:#1d7a4d; --warn:#a15c00;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--chalk);color:var(--ink);font:16px/1.5 "Instrument Sans",system-ui,sans-serif}
+h1,h2,h3{font-family:"Bricolage Grotesque",sans-serif;margin:0;letter-spacing:-.01em}
+button,input,select{font:inherit}
+:focus-visible{outline:3px solid #7f9cf5;outline-offset:2px}
+.hidden{display:none!important}
+
+/* auth screens */
+.auth{min-height:100vh;display:grid;place-items:center;padding:20px}
+.panel{width:100%;max-width:400px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:28px}
+.panel h1{font-size:1.7rem;color:var(--indigo)}
+.panel p.sub{color:var(--muted);margin:6px 0 20px}
+label{display:block;font-weight:600;font-size:.9rem;margin:14px 0 6px}
+input[type=text],input[type=password],input[type=email],input[type=tel],textarea,select{
+  width:100%;padding:11px 12px;border:1px solid #b9bfca;border-radius:8px;background:#fff;color:var(--ink)}
+.pw{position:relative}
+.pw button{position:absolute;right:6px;top:50%;transform:translateY(-50%);border:0;background:none;color:var(--indigo);font-weight:600;padding:6px 8px;cursor:pointer}
+.btn{border:0;border-radius:8px;padding:11px 18px;font-weight:600;cursor:pointer;background:var(--indigo);color:#fff}
+.btn:hover{background:var(--indigo-2)}
+.btn[disabled]{opacity:.6;cursor:wait}
+.btn.ghost{background:transparent;color:var(--indigo);border:1px solid var(--indigo)}
+.btn.small{padding:6px 12px;font-size:.88rem}
+.btn.danger{background:var(--thread)}
+.full{width:100%;margin-top:20px}
+.link{background:none;border:0;color:var(--indigo);text-decoration:underline;cursor:pointer;padding:0;margin-top:14px}
+.msg{margin-top:14px;padding:10px 12px;border-radius:8px;font-size:.92rem}
+.msg.err{background:#fdeceb;color:#8d2418}
+.msg.ok{background:#e6f4ec;color:#14573a}
+
+/* app shell */
+.bar{background:var(--indigo);color:#fff;display:flex;align-items:center;gap:12px;padding:12px 16px;flex-wrap:wrap}
+.bar h2{font-size:1.15rem;margin-right:auto}
+.bar .who{font-size:.9rem;opacity:.9}
+.bar .btn{background:rgba(255,255,255,.14)}
+nav{display:flex;gap:4px;padding:10px 12px 0;border-bottom:1px solid var(--line);background:var(--card);overflow-x:auto}
+nav button{border:0;background:none;padding:10px 14px;font-weight:600;color:var(--muted);cursor:pointer;border-bottom:3px solid transparent;white-space:nowrap}
+nav button[aria-selected=true]{color:var(--indigo);border-bottom-color:var(--indigo)}
+main{padding:20px 16px;max-width:1000px;margin:0 auto}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px;margin-bottom:16px}
+.head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px;flex-wrap:wrap}
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:.92rem}
+th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--muted);font-weight:600}
+.tag{display:inline-block;padding:2px 9px;border-radius:999px;font-size:.8rem;font-weight:600;background:#e8eaf3;color:var(--indigo)}
+.tag.active{background:#e6f4ec;color:var(--ok)}
+.tag.disabled{background:#fdeceb;color:#8d2418}
+.mods{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px 14px}
+.mods div{display:flex;flex-direction:column}
+.mods label{margin:0 0 3px;font-weight:500;font-size:.85rem;text-transform:capitalize}
+.later{color:var(--muted);font-size:.92rem}
+dialog{border:0;border-radius:14px;padding:22px;width:min(560px,94vw);max-height:90vh;overflow:auto}
+dialog::backdrop{background:rgba(22,26,38,.5)}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:18px}
+.temp{font:600 1.1rem/1.4 ui-monospace,Menlo,Consolas,monospace;background:#f3f4f7;border:1px dashed #98a0b3;padding:10px;border-radius:8px;word-break:break-all;user-select:all}
+dialog.wide{width:min(780px,96vw)}
+textarea{width:100%;padding:11px 12px;border:1px solid #b9bfca;border-radius:8px;font:inherit}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:0 14px}
+.thumb{width:44px;height:44px;border-radius:6px;object-fit:cover;background:#e8eaf3;display:block}
+.vrow{display:grid;grid-template-columns:repeat(auto-fit,minmax(88px,1fr));gap:6px;padding:10px;border:1px solid var(--line);border-radius:8px;margin-bottom:8px;align-items:end}
+.vrow label{margin:0 0 3px;font-size:.78rem;font-weight:600;color:var(--muted)}
+.vrow input,.vrow select{padding:8px}
+.imgs{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.slot{border:1px dashed #98a0b3;border-radius:10px;padding:8px;text-align:center}
+.slot .pv{width:100%;aspect-ratio:1;border-radius:8px;background:#f3f4f7;object-fit:cover;display:block}
+.slot small{display:block;color:var(--muted);margin:4px 0}
+.slot input[type=file]{width:100%;font-size:.78rem}
+.low{color:var(--warn);font-weight:600}
+.searchbox{max-width:320px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:16px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px}
+.stat b{display:block;font:800 1.5rem "Bricolage Grotesque",sans-serif;color:var(--indigo)}
+.stat span{color:var(--muted);font-size:.85rem}
+.fchips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.fchips button{border:1.5px solid var(--indigo);background:none;color:var(--indigo);border-radius:999px;padding:5px 12px;font-weight:600;cursor:pointer;font-size:.85rem}
+.fchips button[aria-pressed=true]{background:var(--indigo);color:#fff}
+.frow{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;align-items:end}
+.frow input,.frow select{width:auto;min-width:140px}
+.tag.warn{background:#fff3e0;color:var(--warn)}
+.tag.bad{background:#fdeceb;color:#8d2418}
+.sec-t{font-size:1rem;margin:18px 0 6px}
+.kv{display:grid;grid-template-columns:130px 1fr;gap:4px 10px;font-size:.93rem}
+.kv span:nth-child(odd){color:var(--muted)}
+canvas{max-width:100%}
+@media (prefers-reduced-motion:no-preference){ .btn{transition:background .15s} }
+</style>
+</head>
+<body>
+
+<!-- Sign in -->
+<section class="auth" id="v-login">
+  <form class="panel" id="f-login" autocomplete="on">
+    <h1>TEXFINITY Admin</h1>
+    <p class="sub">Sign in to manage the store.</p>
+    <label for="l-user">Username</label>
+    <input type="text" id="l-user" name="username" autocomplete="username" required>
+    <label for="l-pass">Password</label>
+    <div class="pw"><input type="password" id="l-pass" name="password" autocomplete="current-password" required>
+      <button type="button" data-toggle="l-pass">Show</button></div>
+    <div class="msg err hidden" id="m-login" role="alert"></div>
+    <button class="btn full" type="submit">Sign in</button>
+    <button class="link" type="button" id="to-forgot">Forgot password?</button>
+  </form>
+</section>
+
+<!-- Forgot / reset -->
+<section class="auth hidden" id="v-forgot">
+  <div class="panel">
+    <h1>Reset password</h1>
+    <form id="f-req">
+      <p class="sub">Enter your username or email. We send a 6-digit code to the email on your account.</p>
+      <label for="r-user">Username or email</label>
+      <input type="text" id="r-user" required>
+      <button class="btn full" type="submit">Send code</button>
+    </form>
+    <form id="f-conf" class="hidden">
+      <p class="sub">Enter the code from your email and choose a new password.</p>
+      <label for="r-otp">6-digit code</label>
+      <input type="text" id="r-otp" inputmode="numeric" autocomplete="one-time-code" maxlength="6" required>
+      <label for="r-new">New password</label>
+      <div class="pw"><input type="password" id="r-new" autocomplete="new-password" required>
+        <button type="button" data-toggle="r-new">Show</button></div>
+      <button class="btn full" type="submit">Save new password</button>
+    </form>
+    <div class="msg hidden" id="m-forgot" role="alert"></div>
+    <button class="link" type="button" id="to-login">Back to sign in</button>
+  </div>
+</section>
+
+<!-- Forced password change -->
+<section class="auth hidden" id="v-force">
+  <form class="panel" id="f-force">
+    <h1>Set a new password</h1>
+    <p class="sub">You are using a temporary password. Choose your own to continue.</p>
+    <label for="f-cur">Temporary password</label>
+    <div class="pw"><input type="password" id="f-cur" autocomplete="current-password" required>
+      <button type="button" data-toggle="f-cur">Show</button></div>
+    <label for="f-new">New password (8+ characters, letters and numbers)</label>
+    <div class="pw"><input type="password" id="f-new" autocomplete="new-password" required>
+      <button type="button" data-toggle="f-new">Show</button></div>
+    <div class="msg err hidden" id="m-force" role="alert"></div>
+    <button class="btn full" type="submit">Save password</button>
+    <button class="link" type="button" id="force-out">Sign out</button>
+  </form>
+</section>
+
+<!-- App -->
+<div id="v-app" class="hidden">
+  <div class="bar">
+    <h2>TEXFINITY</h2>
+    <span class="who" id="who"></span>
+    <button class="btn small" id="b-out">Sign out</button>
+  </div>
+  <nav id="nav" role="tablist"></nav>
+  <main id="main"></main>
+</div>
+
+<dialog id="dlg"></dialog>
+
+<script src="config.js"></script>
+<script>
+(function(){
+'use strict';
+var CFG = window.TEXFINITY_CONFIG || {};
+var MODULES = ['orders','products','categories','customers','inventory','purchase','sales','expenses','payments','due','returns','courier','reports','settings','activity'];
+var me = null, tab = 'home', resetUser = '';
+
+function $(id){ return document.getElementById(id); }
+function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+function show(id){ ['v-login','v-forgot','v-force','v-app'].forEach(function(v){ $(v).classList.toggle('hidden', v !== id); }); }
+function note(el, text, ok){ el.textContent = text; el.className = 'msg ' + (ok ? 'ok' : 'err'); }
+function clearNote(el){ el.className = 'msg hidden'; el.textContent = ''; }
+function busy(btn, on, label){ if(on){ btn.dataset.l = btn.textContent; btn.textContent = label || 'Please wait…'; btn.disabled = true; } else { btn.textContent = btn.dataset.l || btn.textContent; btn.disabled = false; } }
+
+async function api(action, data, auth){
+  if(!CFG.API_URL || CFG.API_URL.indexOf('PASTE_') === 0) throw new Error('API_URL is not set in config.js.');
+  var body = { action: action, data: data || {} };
+  if(auth !== false) body.token = sessionStorage.getItem('tx_token');
+  var res;
+  try {
+    res = await fetch(CFG.API_URL, { method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify(body) });
+  } catch(e){ throw new Error('Cannot reach the server. Check your connection and the API_URL in config.js.'); }
+  var j;
+  try { j = await res.json(); } catch(e){ throw new Error('The server sent an unexpected reply. Check that the web app is deployed with access set to Anyone.'); }
+  if(!j.ok){
+    if(j.code === 'auth'){ sessionStorage.removeItem('tx_token'); me = null; show('v-login'); }
+    throw new Error(j.error || 'Request failed.');
+  }
+  return j.data;
+}
+
+/* show/hide password */
+document.addEventListener('click', function(e){
+  var t = e.target.closest('[data-toggle]');
+  if(!t) return;
+  var inp = $(t.dataset.toggle);
+  var hide = inp.type === 'password';
+  inp.type = hide ? 'text' : 'password';
+  t.textContent = hide ? 'Hide' : 'Show';
+});
+
+/* sign in */
+$('f-login').addEventListener('submit', async function(e){
+  e.preventDefault();
+  var btn = e.submitter, m = $('m-login'); clearNote(m); busy(btn, true, 'Signing in…');
+  try {
+    var r = await api('login', { username: $('l-user').value, password: $('l-pass').value }, false);
+    sessionStorage.setItem('tx_token', r.token);
+    $('l-pass').value = '';
+    me = r.user; enter();
+  } catch(err){ note(m, err.message); }
+  busy(btn, false);
+});
+
+function enter(){
+  if(me.must_change){ show('v-force'); return; }
+  $('who').textContent = me.full_name + ' · ' + me.role;
+  tab = 'home'; buildNav(); show('v-app'); render();
+}
+
+/* forced change */
+$('f-force').addEventListener('submit', async function(e){
+  e.preventDefault();
+  var btn = e.submitter, m = $('m-force'); clearNote(m); busy(btn, true, 'Saving…');
+  try {
+    var r = await api('changePassword', { current: $('f-cur').value, next: $('f-new').value });
+    me = r.user; $('f-cur').value = ''; $('f-new').value = ''; enter();
+  } catch(err){ note(m, err.message); }
+  busy(btn, false);
+});
+$('force-out').addEventListener('click', signOut);
+
+/* reset */
+$('to-forgot').addEventListener('click', function(){ show('v-forgot'); });
+$('to-login').addEventListener('click', function(){ show('v-login'); });
+$('f-req').addEventListener('submit', async function(e){
+  e.preventDefault();
+  var btn = e.submitter, m = $('m-forgot'); clearNote(m); busy(btn, true, 'Sending…');
+  try {
+    resetUser = $('r-user').value;
+    var r = await api('requestReset', { username: resetUser }, false);
+    note(m, r.message, true);
+    $('f-req').classList.add('hidden'); $('f-conf').classList.remove('hidden');
+  } catch(err){ note(m, err.message); }
+  busy(btn, false);
+});
+$('f-conf').addEventListener('submit', async function(e){
+  e.preventDefault();
+  var btn = e.submitter, m = $('m-forgot'); clearNote(m); busy(btn, true, 'Saving…');
+  try {
+    await api('confirmReset', { username: resetUser, otp: $('r-otp').value, next: $('r-new').value }, false);
+    $('r-otp').value = ''; $('r-new').value = '';
+    $('f-conf').classList.add('hidden'); $('f-req').classList.remove('hidden');
+    show('v-login'); note($('m-login'), 'Password changed. Sign in with the new password.', true);
+  } catch(err){ note(m, err.message); }
+  busy(btn, false);
+});
+
+async function signOut(){
+  try { await api('logout'); } catch(e){}
+  sessionStorage.removeItem('tx_token'); me = null; show('v-login');
+}
+$('b-out').addEventListener('click', signOut);
+
+/* nav */
+function buildNav(){
+  var P = me.permissions.modules;
+  var items = [['home','Home']];
+  if(P.orders !== 'none') items.push(['orders','Orders']);
+  if(P.payments !== 'none') items.push(['payments','Payments']);
+  if(P.expenses !== 'none') items.push(['expenses','Expenses']);
+  if(P.inventory !== 'none') items.push(['inventory','Inventory']);
+  if(P.purchase !== 'none' && me.permissions.viewCost) items.push(['purchases','Purchases']);
+  if(me.role === 'owner') items.push(['team','Team']);
+  if(P.products !== 'none') items.push(['products','Products']);
+  if(P.categories !== 'none') items.push(['categories','Categories']);
+  if(P.settings !== 'none') items.push(['settings','Settings']);
+  if(P.activity !== 'none') items.push(['activity','Activity log']);
+  items.push(['account','My account']);
+  $('nav').innerHTML = items.map(function(i){
+    return '<button role="tab" data-tab="' + i[0] + '" aria-selected="' + (tab === i[0]) + '">' + i[1] + '</button>';
+  }).join('');
+}
+$('nav').addEventListener('click', function(e){
+  var b = e.target.closest('[data-tab]'); if(!b) return;
+  tab = b.dataset.tab; buildNav(); render();
+});
+
+function render(){
+  var main = $('main');
+  if(tab === 'home') return home(main);
+  if(tab === 'orders') return orders(main);
+  if(tab === 'payments') return payments(main);
+  if(tab === 'expenses') return expenses(main);
+  if(tab === 'inventory') return inventory(main);
+  if(tab === 'purchases') return purchases(main);
+  if(tab === 'team') return team(main);
+  if(tab === 'products') return products(main);
+  if(tab === 'categories') return categories(main);
+  if(tab === 'settings') return settingsView(main);
+  if(tab === 'activity') return activity(main);
+  if(tab === 'account') return account(main);
+}
+
+function loadChart(){
+  return new Promise(function(res){
+    if(window.Chart) return res();
+    var s = document.createElement('script');
+    s.src = 'https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js';
+    s.onload = res; s.onerror = res; document.head.appendChild(s);
+  });
+}
+function ymd(d){ var m = d.getMonth() + 1, x = d.getDate(); return d.getFullYear() + '-' + (m < 10 ? '0' : '') + m + '-' + (x < 10 ? '0' : '') + x; }
+function rangeOf(kind){
+  var t = new Date(), f = new Date();
+  if(kind === 'month') f = new Date(t.getFullYear(), t.getMonth(), 1);
+  else if(kind === 'lastmonth'){ f = new Date(t.getFullYear(), t.getMonth() - 1, 1); t = new Date(t.getFullYear(), t.getMonth(), 0); }
+  else if(kind === 'year') f = new Date(t.getFullYear(), 0, 1);
+  else f.setDate(t.getDate() - (Number(kind) - 1));
+  return { from: ymd(f), to: ymd(t) };
+}
+window._dr = window._dr || rangeOf('14');
+
+async function home(main){
+  var rows = MODULES.map(function(m){ return '<tr><td style="text-transform:capitalize">' + esc(m) + '</td><td>' + esc(me.permissions.modules[m]) + '</td></tr>'; }).join('');
+  var access = '<div class="card"><h2>Welcome, ' + esc(me.full_name) + '</h2><p class="later">This is your access:</p><div class="table-wrap"><table><thead><tr><th>Module</th><th>Access</th></tr></thead><tbody>' + rows + '</tbody></table></div>' +
+    '<p class="later">Cost price and profit: ' + (me.permissions.viewCost ? 'allowed' : 'hidden') + '</p></div>';
+  var P = me.permissions.modules;
+  if(P.orders === 'none' && P.products === 'none' && P.inventory === 'none' && P.expenses === 'none'){ main.innerHTML = access; return; }
+  main.innerHTML = '<div class="card">Loading…</div>';
+  try {
+    var d = await api('dashboard', window._dr);
+    function st(n, l){ return '<div class="stat"><b>' + n + '</b><span>' + l + '</span></div>'; }
+    var html = '', rg = d.can_sales ? d.sales : (d.can_exp ? d.expenses : null);
+    if(rg){
+      html += '<div class="card"><h2 style="font-size:1.1rem;margin-bottom:10px">Date range</h2>' +
+        '<div class="fchips">' + [['today','Today'],['7','7 days'],['14','14 days'],['30','30 days'],['90','90 days'],['month','This month'],['lastmonth','Last month'],['year','This year']].map(function(c){ return '<button data-r="' + c[0] + '" aria-pressed="false">' + c[1] + '</button>'; }).join('') + '</div>' +
+        '<div class="frow"><div><label for="dr-f" style="margin:0 0 3px">From</label><input type="date" id="dr-f" value="' + esc(rg.from) + '"></div><div><label for="dr-t" style="margin:0 0 3px">To</label><input type="date" id="dr-t" value="' + esc(rg.to) + '"></div><button class="btn small" id="dr-go">Show</button></div>' +
+        '<p class="later" style="margin:0">' + esc(rg.from) + ' to ' + esc(rg.to) + (rg.monthly ? ' (shown month by month)' : '') + '</p></div>';
+    }
+    if(d.can_sales){
+      var s = d.sales;
+      html +=
+        '<div class="stats">' + st(s.range_orders, 'Orders in range') + st(money(s.range_sales), 'Sales in range') + st(s.pending, 'Pending orders now') + st(s.today_orders, 'Orders today') + st(money(s.today_sales), 'Sales today') + st(money(s.total_sales), 'All-time sales') + '</div>' +
+        '<div class="card"><h3 class="sec-t" style="margin-top:0">Sales</h3><div style="position:relative;height:260px"><canvas id="ch-sales"></canvas></div></div>' +
+        '<div class="card"><h3 class="sec-t" style="margin-top:0">Orders</h3><div style="position:relative;height:260px"><canvas id="ch-orders"></canvas></div></div>' +
+        '<div class="card"><h3 class="sec-t" style="margin-top:0">Order status</h3>' + (Object.keys(s.status).length ? '<div style="position:relative;height:240px"><canvas id="ch-status"></canvas></div>' : '<p class="later">No orders in this range.</p>') + '</div>' +
+        '<div class="card"><h3 class="sec-t" style="margin-top:0">Top selling products</h3>' + (s.top.length ? '<div class="table-wrap"><table><thead><tr><th>Product</th><th>Qty</th><th>Sales</th></tr></thead><tbody>' + s.top.map(function(p){ return '<tr><td>' + esc(p.name) + '</td><td>' + p.qty + '</td><td>' + money(p.revenue) + '</td></tr>'; }).join('') + '</tbody></table></div>' : '<p class="later">No sales in this range.</p>') + '</div>';
+    }
+    if(d.can_exp){
+      var x = d.expenses;
+      html += '<div class="card"><h2 style="font-size:1.1rem">Expenses</h2></div><div class="stats">' + st(money(x.total), 'Expenses in range') + st(money(x.by_channel.Offline), 'Offline (shop)') + st(money(x.by_channel.Online), 'Online') + st(money(x.by_channel.Shared), 'Shared') + '</div>' +
+        '<div class="card"><h3 class="sec-t" style="margin-top:0">Expenses by category</h3>' + (x.by_category.length ? '<div style="position:relative;height:' + Math.max(180, x.by_category.length * 38) + 'px"><canvas id="ch-exp"></canvas></div>' : '<p class="later">No expenses in this range.</p>') + '</div>';
+    }
+    if(d.can_stock){
+      var k = d.stock;
+      html += '<div class="card"><h2 style="font-size:1.1rem">Products and stock</h2></div><div class="stats">' + st(k.total_products, 'Total products') + st(k.active_products, 'Active products') + st(k.inactive_products, 'Hidden products') + st(k.total_units, 'Units in stock') +
+        st(k.out_of_stock, 'Out of stock') + st(k.low_stock, 'Low stock') + (k.stock_value != null ? st(money(k.stock_value), 'Stock value (cost)') : '') + '</div>' +
+        '<div class="card"><h3 class="sec-t" style="margin-top:0">Stock by category</h3>' + (k.by_category.length ? '<div style="position:relative;height:' + Math.max(180, k.by_category.length * 38) + 'px"><canvas id="ch-cat"></canvas></div>' +
+          '<div class="table-wrap"><table><thead><tr><th>Category</th><th>Products</th><th>Units in stock</th></tr></thead><tbody>' + k.by_category.map(function(c){ return '<tr><td>' + esc(c.name) + '</td><td>' + c.products + '</td><td>' + c.units + '</td></tr>'; }).join('') + '</tbody></table></div>' : '<p class="later">No products yet.</p>') + '</div>' +
+        (k.low_list.length ? '<div class="card"><h3 class="sec-t" style="margin-top:0">Needs restocking</h3><div class="table-wrap"><table><thead><tr><th>Product</th><th>In stock</th><th>Alert at</th></tr></thead><tbody>' + k.low_list.map(function(p){ return '<tr><td>' + esc(p.name) + '</td><td class="low">' + p.units + '</td><td>' + p.threshold + '</td></tr>'; }).join('') + '</tbody></table></div></div>' : '');
+    }
+    main.innerHTML = html + access;
+    if(rg){
+      main.querySelectorAll('[data-r]').forEach(function(b){ b.onclick = function(){ window._dr = rangeOf(b.dataset.r); home(main); }; });
+      $('dr-go').onclick = function(){ if(!$('dr-f').value || !$('dr-t').value){ alert('Choose both dates.'); return; } window._dr = { from: $('dr-f').value, to: $('dr-t').value }; home(main); };
+    }
+    await loadChart();
+    if(!window.Chart){ main.querySelectorAll('canvas').forEach(function(c){ c.outerHTML = '<p class="later">Chart could not load. Check your internet connection.</p>'; }); return; }
+    if(d.can_sales){
+      var s2 = d.sales, labels = s2.series.map(function(x){ return s2.monthly ? x.key : x.key.slice(5); });
+      new Chart($('ch-sales'), { type:'bar', data:{ labels:labels, datasets:[{ label:'Sales (৳)', data:s2.series.map(function(x){ return x.sales; }), backgroundColor:'#1f2a4d' }] }, options:{ maintainAspectRatio:false, plugins:{ legend:{ display:false } } } });
+      new Chart($('ch-orders'), { type:'line', data:{ labels:labels, datasets:[{ label:'Orders', data:s2.series.map(function(x){ return x.orders; }), borderColor:'#c8402f', backgroundColor:'#c8402f', tension:.3 }] }, options:{ maintainAspectRatio:false, plugins:{ legend:{ display:false } }, scales:{ y:{ beginAtZero:true, ticks:{ precision:0 } } } } });
+      if($('ch-status')){
+        var keys = Object.keys(s2.status), col = { Pending:'#a15c00', Confirmed:'#2b3a69', Processing:'#6b7fd7', Shipped:'#1d7a99', Delivered:'#1d7a4d', Cancelled:'#c8402f', Returned:'#888' };
+        new Chart($('ch-status'), { type:'doughnut', data:{ labels:keys, datasets:[{ data:keys.map(function(k2){ return s2.status[k2]; }), backgroundColor:keys.map(function(k2){ return col[k2] || '#999'; }) }] }, options:{ maintainAspectRatio:false } });
+      }
+    }
+    if(d.can_exp && $('ch-exp')){
+      var xc = d.expenses.by_category;
+      new Chart($('ch-exp'), { type:'bar', data:{ labels:xc.map(function(c){ return c.name; }), datasets:[{ label:'Expenses (৳)', data:xc.map(function(c){ return c.total; }), backgroundColor:'#c8402f' }] }, options:{ indexAxis:'y', maintainAspectRatio:false, plugins:{ legend:{ display:false } } } });
+    }
+    if(d.can_stock && $('ch-cat')){
+      var bc = d.stock.by_category;
+      new Chart($('ch-cat'), { type:'bar', data:{ labels:bc.map(function(c){ return c.name; }), datasets:[{ label:'Units in stock', data:bc.map(function(c){ return c.units; }), backgroundColor:'#1d7a4d' }] }, options:{ indexAxis:'y', maintainAspectRatio:false, plugins:{ legend:{ display:false } } } });
+    }
+  } catch(err){ main.innerHTML = '<div class="card"><div class="msg err">' + esc(err.message) + '</div></div>' + access; }
+}
+
+/* team */
+async function team(main){
+  main.innerHTML = '<div class="card">Loading…</div>';
+  try {
+    var r = await api('listUsers');
+    var rows = r.users.map(function(u){
+      var act = u.role === 'owner' ? '' :
+        '<button class="btn small ghost" data-edit="' + esc(u.user_id) + '">Edit</button> ' +
+        '<button class="btn small ghost" data-pw="' + esc(u.user_id) + '">Reset password</button>';
+      return '<tr><td>' + esc(u.full_name) + '<br><span class="later">' + esc(u.username) + '</span></td>' +
+        '<td>' + esc(u.phone || '—') + '</td><td>' + esc(u.role) + '</td><td><span class="tag ' + esc(u.status) + '">' + esc(u.status) + '</span></td>' +
+        '<td>' + act + '</td></tr>';
+    }).join('');
+    main.innerHTML = '<div class="card"><div class="head"><h2>Team</h2><button class="btn" id="add-user">Add user</button></div>' +
+      '<div class="table-wrap"><table><thead><tr><th>Name</th><th>Phone</th><th>Role</th><th>Status</th><th></th></tr></thead><tbody>' + rows + '</tbody></table></div></div>';
+    window._users = r.users;
+    $('add-user').onclick = function(){ userForm(null); };
+    main.querySelectorAll('[data-edit]').forEach(function(b){ b.onclick = function(){ userForm(b.dataset.edit); }; });
+    main.querySelectorAll('[data-pw]').forEach(function(b){ b.onclick = function(){ resetPw(b.dataset.pw); }; });
+  } catch(err){ main.innerHTML = '<div class="card"><div class="msg err">' + esc(err.message) + '</div></div>'; }
+}
+
+function permFields(p){
+  return '<h3 style="margin-top:20px;font-size:1rem">Module access</h3><div class="mods">' + MODULES.map(function(m){
+    var v = (p && p.modules && p.modules[m]) || 'none';
+    return '<div><label for="p-' + m + '">' + m + '</label><select id="p-' + m + '">' +
+      ['none','view','edit'].map(function(l){ return '<option value="' + l + '"' + (l === v ? ' selected' : '') + '>' + l + '</option>'; }).join('') +
+      '</select></div>';
+  }).join('') + '</div><label style="display:flex;gap:8px;align-items:center;margin-top:16px"><input type="checkbox" id="p-cost"' +
+    (p && p.viewCost ? ' checked' : '') + '> Can see cost price and profit</label>';
+}
+function readPerms(){
+  var out = { modules: {}, viewCost: $('p-cost').checked };
+  MODULES.forEach(function(m){ out.modules[m] = $('p-' + m).value; });
+  return out;
+}
+
+function userForm(id){
+  var u = id ? window._users.filter(function(x){ return x.user_id === id; })[0] : null;
+  var d = $('dlg'); d.className = '';
+  d.innerHTML = '<form id="f-user"><h2>' + (u ? 'Edit user' : 'Add user') + '</h2>' +
+    '<label for="u-name">Full name</label><input type="text" id="u-name" value="' + esc(u ? u.full_name : '') + '" required>' +
+    '<label for="u-user">Username</label><input type="text" id="u-user" autocapitalize="none" value="' + esc(u ? u.username : '') + '" required>' +
+    '<label for="u-phone">Phone</label><input type="tel" id="u-phone" value="' + esc(u ? u.phone : '') + '" placeholder="+8801XXXXXXXXX">' +
+    '<label for="u-mail">Email (needed for password reset)</label><input type="email" id="u-mail" value="' + esc(u ? u.email : '') + '">' +
+    '<label for="u-role">Role</label><select id="u-role">' +
+      ['employee','partner'].map(function(r){ return '<option value="' + r + '"' + (u && u.role === r ? ' selected' : '') + '>' + r + '</option>'; }).join('') + '</select>' +
+    (u ? '<label for="u-status">Status</label><select id="u-status"><option value="active"' + (u.status === 'active' ? ' selected' : '') + '>active</option><option value="disabled"' + (u.status === 'disabled' ? ' selected' : '') + '>disabled</option></select>' : '') +
+    permFields(u ? u.permissions : null) +
+    '<div class="msg err hidden" id="m-user" role="alert"></div>' +
+    '<div class="row"><button class="btn" type="submit">' + (u ? 'Save changes' : 'Create user') + '</button><button class="btn ghost" type="button" id="u-cancel">Cancel</button></div></form>';
+  d.showModal();
+  $('u-cancel').onclick = function(){ d.close(); };
+  $('f-user').onsubmit = async function(e){
+    e.preventDefault();
+    var btn = e.submitter, m = $('m-user'); clearNote(m); busy(btn, true, 'Saving…');
+    try {
+      var data = { full_name: $('u-name').value, email: $('u-mail').value, phone: $('u-phone').value, role: $('u-role').value, permissions: readPerms() };
+      if(u){ data.user_id = u.user_id; data.username = $('u-user').value; data.status = $('u-status').value; await api('updateUser', data); d.close(); team($('main')); }
+      else {
+        data.username = $('u-user').value;
+        var r = await api('createUser', data);
+        tempBox('User created', r.user.username, r.temp_password);
+        team($('main'));
+      }
+    } catch(err){ note(m, err.message); }
+    busy(btn, false);
+  };
+}
+
+function tempBox(title, username, pw){
+  var d = $('dlg'); d.className = '';
+  d.innerHTML = '<h2>' + esc(title) + '</h2><p>Give these details to <strong>' + esc(username) + '</strong>. The password is shown only once and must be changed at first sign-in.</p>' +
+    '<div class="temp">' + esc(pw) + '</div><div class="row"><button class="btn" id="t-copy">Copy password</button><button class="btn ghost" id="t-close">Done</button></div>';
+  if(!d.open) d.showModal();
+  $('t-copy').onclick = function(){ if(navigator.clipboard) navigator.clipboard.writeText(pw).then(function(){ $('t-copy').textContent = 'Copied'; }); };
+  $('t-close').onclick = function(){ d.close(); };
+}
+
+async function resetPw(id){
+  var u = window._users.filter(function(x){ return x.user_id === id; })[0];
+  if(!confirm('Reset the password for ' + u.full_name + '? They will be signed out.')) return;
+  try {
+    var r = await api('resetUserPassword', { user_id: id });
+    tempBox('Password reset', u.username, r.temp_password);
+  } catch(err){ alert(err.message); }
+}
+
+/* activity */
+async function activity(main){
+  main.innerHTML = '<div class="card">Loading…</div>';
+  try {
+    var r = await api('listActivity', { limit: 200 });
+    var rows = r.logs.map(function(l){
+      return '<tr><td>' + esc(String(l.time).replace('T',' ').slice(0,19)) + '</td><td>' + esc(l.username) + '</td><td>' + esc(l.action) + '</td><td>' + esc(l.details) + '</td></tr>';
+    }).join('');
+    main.innerHTML = '<div class="card"><div class="head"><h2>Activity log</h2></div><div class="table-wrap"><table><thead><tr><th>Time</th><th>User</th><th>Action</th><th>Details</th></tr></thead><tbody>' +
+      (rows || '<tr><td colspan="4" class="later">No activity yet.</td></tr>') + '</tbody></table></div></div>';
+  } catch(err){ main.innerHTML = '<div class="card"><div class="msg err">' + esc(err.message) + '</div></div>'; }
+}
+
+/* account */
+function account(main){
+  main.innerHTML = '<div class="card" style="max-width:420px"><h2>My profile</h2>' +
+    '<form id="f-prof"><label for="pr-user">Username (you can change it any time)</label><input type="text" id="pr-user" autocapitalize="none" value="' + esc(me.username) + '" required>' +
+    '<label for="pr-name">Full name</label><input type="text" id="pr-name" value="' + esc(me.full_name) + '" required>' +
+    '<label for="pr-phone">Phone</label><input type="tel" id="pr-phone" value="' + esc(me.phone) + '" placeholder="+8801XXXXXXXXX">' +
+    '<label for="pr-mail">Email (used for password reset codes)</label><input type="email" id="pr-mail" value="' + esc(me.email) + '">' +
+    '<label for="pr-addr">Address</label><textarea id="pr-addr" rows="3" maxlength="300" style="width:100%;padding:11px 12px;border:1px solid #b9bfca;border-radius:8px;font:inherit">' + esc(me.address) + '</textarea>' +
+    '<div id="pr-cur-box" class="hidden"><label for="pr-cur">Current password (needed to change username or email)</label><input type="password" id="pr-cur" autocomplete="current-password"></div>' +
+    '<div class="msg hidden" id="m-prof" role="alert"></div><button class="btn full" type="submit">Save profile</button></form></div>' +
+    '<div class="card" style="max-width:420px"><h2>Change password</h2>' +
+    '<form id="f-acc"><label for="a-cur">Current password</label><div class="pw"><input type="password" id="a-cur" autocomplete="current-password" required><button type="button" data-toggle="a-cur">Show</button></div>' +
+    '<label for="a-new">New password</label><div class="pw"><input type="password" id="a-new" autocomplete="new-password" required><button type="button" data-toggle="a-new">Show</button></div>' +
+    '<div class="msg hidden" id="m-acc" role="alert"></div><button class="btn full" type="submit">Change password</button></form></div>';
+  function curBox(){
+    var same = $('pr-mail').value.trim().toLowerCase() === String(me.email || '').toLowerCase() &&
+               $('pr-user').value.trim().toLowerCase() === String(me.username).toLowerCase();
+    $('pr-cur-box').classList.toggle('hidden', same);
+  }
+  $('pr-mail').oninput = curBox; $('pr-user').oninput = curBox;
+  $('f-prof').onsubmit = async function(e){
+    e.preventDefault();
+    var btn = e.submitter, m = $('m-prof'); clearNote(m); busy(btn, true, 'Saving…');
+    try {
+      var r = await api('updateProfile', { username: $('pr-user').value, full_name: $('pr-name').value, phone: $('pr-phone').value, email: $('pr-mail').value, address: $('pr-addr').value, current: $('pr-cur').value });
+      me = r.user; $('who').textContent = me.full_name + ' · ' + me.role; $('pr-cur').value = ''; $('pr-cur-box').classList.add('hidden');
+      note(m, 'Profile saved.', true);
+    } catch(err){ note(m, err.message); }
+    busy(btn, false);
+  };
+  $('f-acc').onsubmit = async function(e){
+    e.preventDefault();
+    var btn = e.submitter, m = $('m-acc'); clearNote(m); busy(btn, true, 'Saving…');
+    try {
+      await api('changePassword', { current: $('a-cur').value, next: $('a-new').value });
+      $('a-cur').value = ''; $('a-new').value = ''; note(m, 'Password changed. Other devices were signed out.', true);
+    } catch(err){ note(m, err.message); }
+    busy(btn, false);
+  };
+}
+
+
+function canEdit(mod){ return me.permissions.modules[mod] === 'edit'; }
+function money(n){ return (n == null || n === '') ? '—' : '৳' + Number(n).toLocaleString('en-US'); }
+function errBox(main, err){ main.innerHTML = '<div class="card"><div class="msg err">' + esc(err.message) + '</div></div>'; }
+
+/* ---------- categories ---------- */
+async function categories(main){
+  main.innerHTML = '<div class="card">Loading…</div>';
+  try {
+    var r = await api('listCategories'); window._cats = r.categories;
+    var ed = canEdit('categories'), all = r.categories, rows = '';
+    function row(c, sub){
+      return '<tr><td' + (sub ? ' style="padding-left:28px"' : '') + '>' + (sub ? '↳ ' : '') + esc(c.name) + '</td>' +
+        '<td><span class="tag ' + (c.status === 'active' ? 'active' : 'disabled') + '">' + esc(c.status) + '</span></td><td>' +
+        (ed ? '<button class="btn small ghost" data-ce="' + esc(c.category_id) + '">Edit</button> <button class="btn small ghost" data-cd="' + esc(c.category_id) + '">Delete</button>' : '') + '</td></tr>';
+    }
+    all.filter(function(c){ return !c.parent_id; }).forEach(function(c){
+      rows += row(c, false);
+      all.filter(function(s){ return s.parent_id === c.category_id; }).forEach(function(s){ rows += row(s, true); });
+    });
+    main.innerHTML = '<div class="card"><div class="head"><h2>Categories</h2>' + (ed ? '<button class="btn" id="add-cat">Add category</button>' : '') + '</div>' +
+      '<div class="table-wrap"><table><thead><tr><th>Name</th><th>Status</th><th></th></tr></thead><tbody>' +
+      (rows || '<tr><td colspan="3" class="later">No categories yet. Add your first one, for example T-Shirts.</td></tr>') + '</tbody></table></div></div>';
+    if(ed){
+      $('add-cat').onclick = function(){ catForm(null); };
+      main.querySelectorAll('[data-ce]').forEach(function(b){ b.onclick = function(){ catForm(b.dataset.ce); }; });
+      main.querySelectorAll('[data-cd]').forEach(function(b){ b.onclick = async function(){
+        if(!confirm('Delete this category?')) return;
+        try { await api('deleteCategory', { category_id: b.dataset.cd }); categories(main); } catch(e){ alert(e.message); }
+      }; });
+    }
+  } catch(err){ errBox(main, err); }
+}
+function catForm(id){
+  var c = id ? window._cats.filter(function(x){ return x.category_id === id; })[0] : null;
+  var hasKids = c && window._cats.some(function(x){ return x.parent_id === c.category_id; });
+  var tops = window._cats.filter(function(x){ return !x.parent_id && (!c || x.category_id !== c.category_id); });
+  var d = $('dlg'); d.className = '';
+  d.innerHTML = '<form id="f-cat"><h2>' + (c ? 'Edit category' : 'Add category') + '</h2>' +
+    '<label for="c-name">Name</label><input type="text" id="c-name" value="' + esc(c ? c.name : '') + '" required>' +
+    '<label for="c-parent">Parent category (leave empty for a main category)</label><select id="c-parent"' + (hasKids ? ' disabled' : '') + '><option value="">None (main category)</option>' +
+    tops.map(function(t){ return '<option value="' + esc(t.category_id) + '"' + (c && c.parent_id === t.category_id ? ' selected' : '') + '>' + esc(t.name) + '</option>'; }).join('') + '</select>' +
+    '<label for="c-status">Status</label><select id="c-status"><option value="active"' + (!c || c.status === 'active' ? ' selected' : '') + '>active</option><option value="inactive"' + (c && c.status === 'inactive' ? ' selected' : '') + '>inactive</option></select>' +
+    '<div class="msg err hidden" id="m-cat" role="alert"></div><div class="row"><button class="btn" type="submit">Save</button><button class="btn ghost" type="button" id="c-cancel">Cancel</button></div></form>';
+  d.showModal();
+  $('c-cancel').onclick = function(){ d.close(); };
+  $('f-cat').onsubmit = async function(e){
+    e.preventDefault();
+    var btn = e.submitter, m = $('m-cat'); clearNote(m); busy(btn, true, 'Saving…');
+    try {
+      await api('saveCategory', { category_id: c ? c.category_id : '', name: $('c-name').value, parent_id: $('c-parent').value, status: $('c-status').value });
+      d.close(); categories($('main'));
+    } catch(err){ note(m, err.message); }
+    busy(btn, false);
+  };
+}
+
+/* ---------- products ---------- */
+function catName(id){ var c = (window._prod.categories || []).filter(function(x){ return x.category_id === id; })[0]; return c ? c.name : '—'; }
+
+async function products(main){
+  main.innerHTML = '<div class="card">Loading…</div>';
+  try {
+    window._prod = await api('listProducts');
+    var ed = canEdit('products');
+    main.innerHTML = '<div class="card"><div class="head"><h2>Products</h2>' + (ed ? '<button class="btn" id="add-prod">Add product</button>' : '') + '</div>' +
+      '<input type="text" class="searchbox" id="p-search" placeholder="Search products" style="margin-bottom:12px">' +
+      '<div class="table-wrap"><table><thead><tr><th></th><th>Product</th><th>Price</th><th>Stock</th><th>Status</th><th></th></tr></thead><tbody id="p-body"></tbody></table></div></div>';
+    function draw(){
+      var q = $('p-search').value.trim().toLowerCase();
+      var list = window._prod.products.filter(function(p){ return !q || p.name.toLowerCase().indexOf(q) >= 0 || catName(p.category_id).toLowerCase().indexOf(q) >= 0; });
+      $('p-body').innerHTML = list.map(function(p){
+        var low = p.stock <= p.low_stock_threshold;
+        return '<tr><td>' + (p.image ? '<img class="thumb" src="' + esc(p.image) + '" alt="" loading="lazy">' : '<span class="thumb"></span>') + '</td>' +
+          '<td>' + esc(p.name) + '<br><span class="later">' + esc(catName(p.category_id)) + ' · ' + p.variant_count + ' variant(s)</span></td>' +
+          '<td>' + (p.discount_price != null ? '<s class="later">' + money(p.selling_price) + '</s><br>' + money(p.discount_price) : money(p.selling_price)) +
+            (window._prod.can_see_cost ? '<br><span class="later">cost ' + money(p.cost_price) + '</span>' : '') + '</td>' +
+          '<td' + (low ? ' class="low"' : '') + '>' + p.stock + (low ? '<br>low' : '') + '</td>' +
+          '<td><span class="tag ' + (p.status === 'active' ? 'active' : 'disabled') + '">' + esc(p.status) + '</span></td>' +
+          '<td>' + (ed ? '<button class="btn small ghost" data-pe="' + esc(p.product_id) + '">Edit</button>' : '') +
+            (me.role === 'owner' ? ' <button class="btn small ghost" data-pd="' + esc(p.product_id) + '">Delete</button>' : '') + '</td></tr>';
+      }).join('') || '<tr><td colspan="6" class="later">No products found.</td></tr>';
+      $('p-body').querySelectorAll('[data-pe]').forEach(function(b){ b.onclick = function(){ productForm(b.dataset.pe); }; });
+      $('p-body').querySelectorAll('[data-pd]').forEach(function(b){ b.onclick = async function(){
+        if(!confirm('Delete this product? It disappears from the shop.')) return;
+        try { await api('deleteProduct', { product_id: b.dataset.pd }); products(main); } catch(e){ alert(e.message); }
+      }; });
+    }
+    $('p-search').oninput = draw; draw();
+    if(ed) $('add-prod').onclick = function(){ productForm(null); };
+  } catch(err){ errBox(main, err); }
+}
+
+function fileToJpeg(file){
+  return new Promise(function(res, rej){
+    var img = new Image(), url = URL.createObjectURL(file);
+    img.onload = function(){
+      var s = Math.min(1, 1200 / Math.max(img.width, img.height));
+      var c = document.createElement('canvas'); c.width = Math.round(img.width * s); c.height = Math.round(img.height * s);
+      var x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(url); res(c.toDataURL('image/jpeg', 0.82));
+    };
+    img.onerror = function(){ URL.revokeObjectURL(url); rej(new Error('Could not read this image. Try a JPG or PNG.')); };
+    img.src = url;
+  });
+}
+
+function vrowHtml(v){
+  v = v || { variant_id:'', size:'', color:'', sku:'', price:'', stock:0, availability:'available' };
+  return '<div class="vrow" data-vid="' + esc(v.variant_id) + '">' +
+    '<div><label>Size</label><input type="text" class="v-size" value="' + esc(v.size) + '" placeholder="M"></div>' +
+    '<div><label>Color</label><input type="text" class="v-color" value="' + esc(v.color) + '" placeholder="Black"></div>' +
+    '<div><label>SKU</label><input type="text" class="v-sku" value="' + esc(v.sku) + '" placeholder="auto"></div>' +
+    '<div><label>Price (optional)</label><input type="text" inputmode="decimal" class="v-price" value="' + esc(v.price) + '"></div>' +
+    '<div><label>Stock</label><input type="text" inputmode="numeric" class="v-stock" value="' + esc(v.stock) + '"></div>' +
+    '<div><label>Status</label><select class="v-av"><option value="available"' + (v.availability !== 'unavailable' ? ' selected' : '') + '>available</option><option value="unavailable"' + (v.availability === 'unavailable' ? ' selected' : '') + '>unavailable</option></select></div>' +
+    '<div><button type="button" class="btn small ghost v-del">Remove</button></div></div>';
+}
+
+async function productForm(id){
+  var data;
+  try {
+    data = id ? await api('getProduct', { product_id: id }) :
+      { product: { status:'active', low_stock_threshold:5 }, variants: [null], images: [], categories: window._prod.categories, can_see_cost: window._prod.can_see_cost };
+  } catch(err){ alert(err.message); return; }
+  var p = data.product, cats = data.categories.filter(function(c){ return c.status === 'active' || c.category_id === p.category_id || c.category_id === p.subcategory_id; });
+  var tops = cats.filter(function(c){ return !c.parent_id; });
+  var slots = [1,2,3].map(function(n){
+    var ex = data.images.filter(function(i){ return i.slot === n; })[0];
+    return { url: ex ? ex.url : '', existing: !!ex, data: null, remove: false };
+  });
+  var d = $('dlg'); d.className = 'wide';
+  function opt(list, sel){ return list.map(function(c){ return '<option value="' + esc(c.category_id) + '"' + (c.category_id === sel ? ' selected' : '') + '>' + esc(c.name) + '</option>'; }).join(''); }
+  d.innerHTML = '<form id="f-prod"><h2>' + (id ? 'Edit product' : 'Add product') + '</h2>' +
+    '<label for="pf-name">Product name</label><input type="text" id="pf-name" value="' + esc(p.name || '') + '" required>' +
+    '<div class="two"><div><label for="pf-cat">Category</label><select id="pf-cat"><option value="">Choose…</option>' + opt(tops, p.category_id) + '</select></div>' +
+    '<div><label for="pf-sub">Subcategory</label><select id="pf-sub"></select></div></div>' +
+    '<label for="pf-desc">Description</label><textarea id="pf-desc" rows="4" maxlength="3000">' + esc(p.description || '') + '</textarea>' +
+    '<div class="two"><div><label for="pf-sell">Selling price (৳)</label><input type="text" inputmode="decimal" id="pf-sell" value="' + esc(p.selling_price == null ? '' : p.selling_price) + '" required></div>' +
+    '<div><label for="pf-disc">Discount price (৳, optional)</label><input type="text" inputmode="decimal" id="pf-disc" value="' + esc(p.discount_price == null ? '' : p.discount_price) + '"></div>' +
+    (data.can_see_cost ? '<div><label for="pf-cost">Cost price (৳)</label><input type="text" inputmode="decimal" id="pf-cost" value="' + esc(p.cost_price == null ? '' : p.cost_price) + '"></div>' : '') + '</div>' +
+    '<div class="two"><div><label for="pf-fab">Fabric / material</label><input type="text" id="pf-fab" value="' + esc(p.fabric || '') + '"></div>' +
+    '<div><label for="pf-style">Design / style</label><input type="text" id="pf-style" value="' + esc(p.style || '') + '"></div>' +
+    '<div><label for="pf-fit">Fit</label><input type="text" id="pf-fit" value="' + esc(p.fit || '') + '" placeholder="Regular, Slim…"></div>' +
+    '<div><label for="pf-unit">Unit</label><input type="text" id="pf-unit" value="' + esc(p.unit || '') + '" placeholder="piece"></div>' +
+    '<div><label for="pf-bar">Barcode (optional)</label><input type="text" id="pf-bar" value="' + esc(p.barcode || '') + '"></div>' +
+    '<div><label for="pf-low">Low stock alert at</label><input type="text" inputmode="numeric" id="pf-low" value="' + esc(p.low_stock_threshold == null ? 5 : p.low_stock_threshold) + '"></div></div>' +
+    '<div class="two"><div><label for="pf-status">Status</label><select id="pf-status"><option value="active"' + (p.status !== 'inactive' ? ' selected' : '') + '>active (visible in shop)</option><option value="inactive"' + (p.status === 'inactive' ? ' selected' : '') + '>inactive (hidden)</option></select></div>' +
+    '<div><label>&nbsp;</label><label style="display:flex;gap:8px;align-items:center;font-weight:500"><input type="checkbox" id="pf-feat"' + (p.featured ? ' checked' : '') + '> Featured product</label></div></div>' +
+    '<h3 style="margin:22px 0 6px;font-size:1rem">Images (first image is the main image)</h3><div class="imgs" id="imgs"></div>' +
+    '<h3 style="margin:22px 0 8px;font-size:1rem">Sizes and colors (variants)</h3><div id="vrows">' + data.variants.map(vrowHtml).join('') + '</div>' +
+    '<button type="button" class="btn small ghost" id="v-add">Add variant</button>' +
+    '<div class="msg err hidden" id="m-prod" role="alert"></div>' +
+    '<div class="row"><button class="btn" type="submit">Save product</button><button class="btn ghost" type="button" id="pf-cancel">Cancel</button></div></form>';
+  d.showModal();
+
+  function subs(){
+    var parent = $('pf-cat').value;
+    $('pf-sub').innerHTML = '<option value="">None</option>' + opt(cats.filter(function(c){ return c.parent_id === parent && parent; }), p.subcategory_id);
+  }
+  subs(); $('pf-cat').onchange = function(){ p.subcategory_id = ''; subs(); };
+
+  function drawSlots(){
+    $('imgs').innerHTML = slots.map(function(s, i){
+      var show = s.data || (s.existing && !s.remove ? s.url : '');
+      return '<div class="slot">' + (show ? '<img class="pv" src="' + esc(show) + '" alt="">' : '<div class="pv"></div>') +
+        '<small>' + (i === 0 ? 'Main image' : 'Image ' + (i + 1)) + '</small>' +
+        '<input type="file" accept="image/*" data-pick="' + i + '">' +
+        (show ? '<button type="button" class="btn small ghost" data-rm="' + i + '" style="margin-top:6px">Remove</button>' : '') + '</div>';
+    }).join('');
+    $('imgs').querySelectorAll('[data-pick]').forEach(function(inp){
+      inp.onchange = async function(){
+        var f = inp.files[0]; if(!f) return;
+        try { var i = Number(inp.dataset.pick); slots[i].data = await fileToJpeg(f); slots[i].remove = false; drawSlots(); }
+        catch(e){ note($('m-prod'), e.message); }
+      };
+    });
+    $('imgs').querySelectorAll('[data-rm]').forEach(function(b){
+      b.onclick = function(){ var i = Number(b.dataset.rm); slots[i].data = null; if(slots[i].existing) slots[i].remove = true; drawSlots(); };
+    });
+  }
+  drawSlots();
+
+  $('v-add').onclick = function(){ $('vrows').insertAdjacentHTML('beforeend', vrowHtml()); };
+  $('vrows').onclick = function(e){
+    if(!e.target.classList.contains('v-del')) return;
+    if($('vrows').children.length < 2){ note($('m-prod'), 'A product needs at least one variant.'); return; }
+    e.target.closest('.vrow').remove();
+  };
+  $('pf-cancel').onclick = function(){ d.close(); };
+
+  $('f-prod').onsubmit = async function(e){
+    e.preventDefault();
+    var btn = e.submitter, m = $('m-prod'); clearNote(m); busy(btn, true, 'Saving…');
+    var prod = { product_id: id || '', name: $('pf-name').value, category_id: $('pf-cat').value, subcategory_id: $('pf-sub').value,
+      description: $('pf-desc').value, selling_price: $('pf-sell').value.trim(), discount_price: $('pf-disc').value.trim(),
+      fabric: $('pf-fab').value, style: $('pf-style').value, fit: $('pf-fit').value, unit: $('pf-unit').value, barcode: $('pf-bar').value,
+      low_stock_threshold: $('pf-low').value.trim(), status: $('pf-status').value, featured: $('pf-feat').checked };
+    if(data.can_see_cost) prod.cost_price = $('pf-cost').value.trim();
+    var vars = [].map.call($('vrows').querySelectorAll('.vrow'), function(r){
+      return { variant_id: r.dataset.vid, size: r.querySelector('.v-size').value, color: r.querySelector('.v-color').value, sku: r.querySelector('.v-sku').value,
+        price: r.querySelector('.v-price').value.trim(), stock: r.querySelector('.v-stock').value.trim(), availability: r.querySelector('.v-av').value };
+    });
+    var saved;
+    try { saved = await api('saveProduct', { product: prod, variants: vars }); }
+    catch(err){ note(m, err.message); busy(btn, false); return; }
+    var failed = [];
+    for(var i = 0; i < 3; i++){
+      var s = slots[i];
+      try {
+        if(s.data){ btn.textContent = 'Uploading image ' + (i + 1) + '…'; await api('uploadProductImage', { product_id: saved.product_id, slot: i + 1, mime: 'image/jpeg', data: s.data.split(',')[1] }); }
+        else if(s.remove && s.existing){ await api('removeProductImage', { product_id: saved.product_id, slot: i + 1 }); }
+      } catch(err){ failed.push('Image ' + (i + 1) + ': ' + err.message); }
+    }
+    busy(btn, false); d.close(); products($('main'));
+    if(failed.length) alert('Product saved, but some images did not upload.\n\n' + failed.join('\n') + '\n\nOpen Edit on the product to try those images again.');
+  };
+}
+
+/* ---------- settings ---------- */
+async function settingsView(main){
+  main.innerHTML = '<div class="card">Loading…</div>';
+  try {
+    var s = (await api('getSettings')).settings, ed = canEdit('settings'), dis = ed ? '' : ' disabled';
+    function zrow(z){ z = z || { name:'', charge:'' }; return '<div class="vrow" style="grid-template-columns:2fr 1fr auto"><div><label>Zone name</label><input type="text" class="z-name" value="' + esc(z.name) + '"' + dis + '></div><div><label>Charge (৳)</label><input type="text" inputmode="decimal" class="z-charge" value="' + esc(z.charge) + '"' + dis + '></div><div>' + (ed ? '<button type="button" class="btn small ghost z-del">Remove</button>' : '') + '</div></div>'; }
+    function f(id, label, val, ph, type){ return '<div><label for="' + id + '">' + label + '</label><input type="' + (type || 'text') + '" id="' + id + '" value="' + esc(val) + '" placeholder="' + esc(ph || '') + '"' + dis + '></div>'; }
+    main.innerHTML = '<form class="card" id="f-set"><div class="head"><h2>Settings</h2></div>' +
+      '<h3 style="font-size:1rem">Business info (shown on the shop)</h3><div class="two">' +
+      f('s-brand', 'Brand name', s.brand_name) + f('s-phone', 'Call number', s.phone, '+8801XXXXXXXXX', 'tel') + f('s-wa', 'WhatsApp number', s.whatsapp, '+8801XXXXXXXXX', 'tel') +
+      f('s-mail', 'Business email', s.email, '', 'email') + f('s-fb', 'Facebook page link', s.facebook, 'https://facebook.com/…') + f('s-ig', 'Instagram link', s.instagram, 'https://instagram.com/…') + '</div>' +
+      f('s-addr', 'Business address', s.address) +
+      '<h3 style="font-size:1rem;margin-top:22px">Delivery</h3>' +
+      '<p class="later">Add each delivery area and its charge, for example Inside Dhaka 80 and Outside Dhaka 130. Customers pick one at checkout.</p>' +
+      '<div id="zrows">' + s.delivery_zones.map(zrow).join('') + '</div>' + (ed ? '<button type="button" class="btn small ghost" id="z-add">Add zone</button>' : '') +
+      '<div style="max-width:260px">' + f('s-free', 'Free delivery above (৳, 0 = off)', s.free_delivery_threshold) + '</div>' + payHtml(s.payment_methods || [], dis) +
+      '<div class="msg hidden" id="m-set" role="alert"></div>' + (ed ? '<button class="btn full" type="submit" style="max-width:260px">Save settings</button>' : '') + '</form>';
+    if(!ed) return;
+    $('z-add').onclick = function(){ $('zrows').insertAdjacentHTML('beforeend', zrow()); };
+    $('pm-add').onclick = function(){ $('pm-rows').insertAdjacentHTML('beforeend', payRow({ id: '', label: '', enabled: true, number: '', note: '', needs_txn: true, custom: true }, '')); };
+    $('pm-rows').onclick = function(e){ if(e.target.classList.contains('pm-del')) e.target.closest('.pmrow').remove(); };
+    $('zrows').onclick = function(e){ if(e.target.classList.contains('z-del')) e.target.closest('.vrow').remove(); };
+    $('f-set').onsubmit = async function(e){
+      e.preventDefault();
+      var btn = e.submitter, m = $('m-set'); clearNote(m); busy(btn, true, 'Saving…');
+      try {
+        await api('saveSettings', { settings: {
+          payment_methods: readPay(), brand_name: $('s-brand').value, phone: $('s-phone').value, whatsapp: $('s-wa').value, email: $('s-mail').value,
+          facebook: $('s-fb').value, instagram: $('s-ig').value, address: $('s-addr').value, free_delivery_threshold: $('s-free').value.trim(),
+          delivery_zones: [].map.call($('zrows').querySelectorAll('.vrow'), function(r){ return { name: r.querySelector('.z-name').value, charge: r.querySelector('.z-charge').value.trim() }; })
+        } });
+        note(m, 'Settings saved.', true);
+      } catch(err){ note(m, err.message); }
+      busy(btn, false);
+    };
+  } catch(err){ errBox(main, err); }
+}
+
+
+/* ---------- orders ---------- */
+function stClass(s){ return s === 'Delivered' || s === 'Paid' ? 'active' : (s === 'Cancelled' || s === 'Returned' || s === 'Failed' || s === 'Refunded') ? 'bad' : (s === 'Pending' || s === 'Pending Verification' || s === 'Unpaid' || s === 'Partially Paid') ? 'warn' : ''; }
+window._of = window._of || { status: '', q: '', from: '', to: '' };
+
+async function orders(main){
+  main.innerHTML = '<div class="card">Loading…</div>';
+  try {
+    var f = window._of, r = await api('listOrders', f);
+    var chips = ['All','New','Pending','Confirmed','Processing','Shipped','Delivered','Cancelled','Returned'];
+    main.innerHTML = '<div class="card"><div class="head"><h2>Orders</h2></div>' +
+      '<div class="fchips">' + chips.map(function(c){ return '<button data-st="' + c + '" aria-pressed="' + ((f.status || 'All') === c) + '">' + c + ' (' + (r.counts[c] || 0) + ')</button>'; }).join('') + '</div>' +
+      '<div class="frow"><input type="text" id="of-q" placeholder="Order ID, name or mobile" value="' + esc(f.q) + '"><input type="date" id="of-from" value="' + esc(f.from) + '" aria-label="From date"><input type="date" id="of-to" value="' + esc(f.to) + '" aria-label="To date"><button class="btn small" id="of-go">Search</button><button class="btn small ghost" id="of-clear">Clear</button></div>' +
+      '<div class="table-wrap"><table><thead><tr><th>Order</th><th>Customer</th><th>Total</th><th>Payment</th><th>Status</th></tr></thead><tbody>' +
+      (r.orders.map(function(o){
+        return '<tr data-oid="' + esc(o.order_id) + '" style="cursor:pointer"><td><b>' + esc(o.order_id) + '</b><br><span class="later">' + esc(o.created) + '</span></td><td>' + esc(o.customer_name) + '<br><span class="later">' + esc(o.mobile) + '</span></td>' +
+          '<td>' + money(o.grand_total) + '<br><span class="later">' + o.items + ' item(s)</span>' + (o.due > 0 ? '<br><span class="tag warn">Due ' + money(o.due) + '</span>' : '') + '</td><td>' + esc(o.payment_method) + '<br><span class="tag ' + stClass(o.payment_status) + '">' + esc(o.payment_status) + '</span></td><td><span class="tag ' + stClass(o.status) + '">' + esc(o.status) + '</span></td></tr>';
+      }).join('') || '<tr><td colspan="5" class="later">No orders found.</td></tr>') + '</tbody></table></div></div>';
+    main.querySelectorAll('[data-st]').forEach(function(b){ b.onclick = function(){ f.status = b.dataset.st === 'All' ? '' : b.dataset.st; orders(main); }; });
+    function apply(){ f.q = $('of-q').value; f.from = $('of-from').value; f.to = $('of-to').value; orders(main); }
+    $('of-go').onclick = apply; $('of-q').onkeydown = function(e){ if(e.key === 'Enter') apply(); };
+    $('of-clear').onclick = function(){ window._of = { status: '', q: '', from: '', to: '' }; orders(main); };
+    main.querySelectorAll('[data-oid]').forEach(function(tr){ tr.onclick = function(){ orderDetail(tr.dataset.oid); }; });
+  } catch(err){ errBox(main, err); }
+}
+
+var NEXT_LABEL = { Confirmed:'Confirm order', Processing:'Mark processing', Shipped:'Mark shipped', Delivered:'Mark delivered', Cancelled:'Cancel order', Returned:'Mark returned' };
+
+async function orderDetail(id){
+  var r;
+  try { r = await api('getOrder', { order_id: id }); } catch(err){ alert(err.message); return; }
+  var o = r.order, a = o.address, edO = canEdit('orders'), edP = canEdit('payments');
+  var wa = '880' + String(o.mobile).replace(/^0/, '');
+  var d = $('dlg'); d.className = 'wide';
+  d.innerHTML = '<h2>' + esc(o.order_id) + ' <span class="tag ' + stClass(o.status) + '">' + esc(o.status) + '</span></h2><p class="later">' + esc(o.created) + '</p>' +
+    (r.customer && r.customer.blacklisted ? '<p class="msg err">This customer is on the blacklist.</p>' : '') +
+    '<h3 class="sec-t">Customer</h3><div class="kv"><span>Name</span><span>' + esc(o.customer_name) + (r.customer ? ' <span class="later">(' + r.customer.orders + ' order(s))</span>' : '') + '</span>' +
+    '<span>Mobile</span><span>' + esc(o.mobile) + (o.alt_mobile ? ' / ' + esc(o.alt_mobile) : '') + '</span>' + (o.email ? '<span>Email</span><span>' + esc(o.email) + '</span>' : '') +
+    '<span>Address</span><span>' + esc(o.address_text) + '</span>' + (a.map_link ? '<span>Map</span><span><a href="' + esc(a.map_link) + '" target="_blank" rel="noopener">Open location</a></span>' : '') +
+    (a.instructions ? '<span>Instructions</span><span>' + esc(a.instructions) + '</span>' : '') + '<span>Delivery area</span><span>' + esc(o.zone || '—') + '</span></div>' +
+    '<div class="row" style="margin-top:10px"><a class="btn small ghost" href="tel:' + esc(o.mobile) + '">Call</a><a class="btn small ghost" href="https://wa.me/' + esc(wa) + '" target="_blank" rel="noopener">WhatsApp</a><button class="btn small ghost" id="od-print">Print invoice</button></div>' +
+    '<h3 class="sec-t">Items</h3><div class="table-wrap"><table><thead><tr><th>Product</th><th>Qty</th><th>Price</th><th>Total</th></tr></thead><tbody>' +
+    r.items.map(function(i){ return '<tr><td>' + esc(i.name) + '<br><span class="later">' + esc([i.size, i.color].filter(Boolean).join(' / ')) + ' · ' + esc(i.sku) + (r.can_see_cost && i.cost_price != null ? ' · cost ' + money(i.cost_price) : '') + '</span></td><td>' + i.qty + '</td><td>' + money(i.unit_price) + '</td><td>' + money(i.total) + '</td></tr>'; }).join('') + '</tbody></table></div>' +
+    '<div class="kv" style="margin-top:8px"><span>Subtotal</span><span>' + money(o.subtotal) + '</span><span>Discount</span><span>' + money(o.discount) + '</span><span>Delivery</span><span>' + money(o.delivery_charge) + '</span><span><b>Total</b></span><span><b>' + money(o.grand_total) + '</b></span>' +
+    '<span>COD to collect</span><span>' + money(o.cod_amount) + '</span>' + (r.can_see_cost && r.profit != null ? '<span>Product profit</span><span>' + money(r.profit) + ' <span class="later">(before delivery and expenses)</span></span>' : '') + '</div>' +
+    '<h3 class="sec-t">Payment · ' + esc(o.payment_label) + ' <span class="tag ' + stClass(o.payment_status) + '">' + esc(o.payment_status) + '</span></h3>' +
+    '<div class="kv"><span>Order total</span><span>' + money(o.grand_total) + '</span><span>Received</span><span>' + money(r.paid) + '</span><span><b>Due</b></span><span><b>' + money(r.due) + '</b></span></div>' +
+    (edP && r.due > 0 && o.status !== 'Cancelled' && o.status !== 'Returned' ? '<div class="row" style="margin-top:8px"><button class="btn small" id="od-recv">Receive payment</button></div>' : '') +
+    r.payments.map(function(p){
+      return '<div class="kv" style="margin-top:10px;padding-top:8px;border-top:1px dashed var(--line)"><span>Payment</span><span>' + esc(p.method) + ' · ' + money(p.amount) + ' <span class="tag ' + stClass(p.status) + '">' + esc(p.status) + '</span></span>' +
+        (p.transaction_id ? '<span>Reference</span><span><b>' + esc(p.transaction_id) + '</b></span>' : '') + (p.note ? '<span>Note</span><span>' + esc(p.note) + '</span>' : '') + (p.verified_by ? '<span>Updated by</span><span>' + esc(p.verified_by) + '</span>' : '') + '</div>' +
+        '<div class="frow" style="margin-top:6px">' + (edP ? '<select class="pay-st">' + ['Unpaid','Pending Verification','Paid','Failed','Refunded'].map(function(s){ return '<option' + (s === p.status ? ' selected' : '') + '>' + s + '</option>'; }).join('') + '</select><button class="btn small pay-go" data-pid="' + esc(p.payment_id) + '">Update</button>' : '') +
+        (p.status === 'Paid' ? '<button class="btn small ghost pay-rc" data-pid="' + esc(p.payment_id) + '">Print receipt</button>' : '') + '</div>';
+    }).join('') +
+    (edO && r.next.length ? '<h3 class="sec-t">Update order</h3><div class="row" style="margin-top:6px">' + r.next.map(function(n){ return '<button class="btn small' + (n === 'Cancelled' ? ' danger' : '') + '" data-to="' + n + '">' + NEXT_LABEL[n] + '</button>'; }).join('') + '</div>' : '') +
+    (o.cancel_reason ? '<p class="msg err">Cancelled: ' + esc(o.cancel_reason) + '</p>' : '') +
+    '<div class="msg hidden" id="od-msg" role="alert"></div>' +
+    (edO ? '<h3 class="sec-t">Add a note</h3><div class="frow"><input type="text" id="od-note" placeholder="Internal note" style="flex:1"><button class="btn small ghost" id="od-addnote">Add</button></div>' : '') +
+    '<h3 class="sec-t">History</h3><div class="table-wrap"><table><tbody>' + r.history.map(function(x){ return '<tr><td>' + esc(x.time) + '</td><td>' + esc(x.user) + '</td><td>' + esc(x.action) + (x.note ? '<br><span class="later">' + esc(x.note) + '</span>' : '') + '</td></tr>'; }).join('') + '</tbody></table></div>' +
+    '<div class="row"><button class="btn ghost" id="od-close">Close</button></div>';
+  d.showModal();
+  $('od-close').onclick = function(){ d.close(); };
+  $('od-print').onclick = function(){ printInvoice(r); };
+  function done(){ d.close(); if(tab === 'orders') orders($('main')); else if(tab === 'payments') payments($('main')); }
+  d.querySelectorAll('[data-to]').forEach(function(b){
+    b.onclick = async function(){
+      var to = b.dataset.to, reason = '';
+      if(to === 'Cancelled'){ reason = prompt('Why is this order cancelled?'); if(reason === null) return; }
+      else if(!confirm(NEXT_LABEL[to] + '?')) return;
+      busy(b, true, 'Saving…');
+      try { var res = await api('setOrderStatus', { order_id: o.order_id, status: to, reason: reason }); if(res.warning) alert(res.warning); done(); }
+      catch(err){ note($('od-msg'), err.message); busy(b, false); }
+    };
+  });
+  d.querySelectorAll('.pay-go').forEach(function(b){
+    b.onclick = async function(){
+      busy(b, true, 'Saving…');
+      try { await api('setPaymentStatus', { payment_id: b.dataset.pid, status: b.parentNode.querySelector('.pay-st').value }); done(); }
+      catch(err){ note($('od-msg'), err.message); busy(b, false); }
+    };
+  });
+  d.querySelectorAll('.pay-rc').forEach(function(b){ b.onclick = function(){ printReceipt(r, b.dataset.pid); }; });
+  if($('od-recv')) $('od-recv').onclick = function(){ receiveDialog(o.order_id, r.due, r.methods, function(){ orderDetail(o.order_id); }); };
+  if($('od-addnote')) $('od-addnote').onclick = async function(){
+    try { await api('addOrderNote', { order_id: o.order_id, note: $('od-note').value }); orderDetail(o.order_id); }
+    catch(err){ note($('od-msg'), err.message); }
+  };
+}
+
+async function printInvoice(r){
+  var o = r.order, brand = 'TEXFINITY', phone = '', addr = '';
+  try { var s = (await api('getSettings')).settings; brand = s.brand_name || brand; phone = s.phone; addr = s.address; } catch(e){}
+  var w = window.open('', '_blank');
+  if(!w){ alert('Allow pop-ups to print the invoice.'); return; }
+  w.document.write('<!DOCTYPE html><html><head><meta charset="utf-8"><title>Invoice ' + esc(o.order_id) + '</title><style>body{font:14px/1.5 Arial,sans-serif;padding:24px;color:#111;max-width:760px;margin:auto}h1{margin:0}table{width:100%;border-collapse:collapse;margin:14px 0}th,td{border-bottom:1px solid #ccc;padding:7px;text-align:left}td.n,th.n{text-align:right}.t{text-align:right}</style></head><body>' +
+    '<h1>' + esc(brand) + '</h1><div>' + esc(addr) + (phone ? ' · ' + esc(phone) : '') + '</div><h2>Invoice ' + esc(o.order_id) + '</h2><div>Date: ' + esc(o.created) + '</div>' +
+    '<p><b>' + esc(o.customer_name) + '</b><br>' + esc(o.mobile) + '<br>' + esc(o.address_text) + '</p>' +
+    '<table><thead><tr><th>Item</th><th class="n">Qty</th><th class="n">Price</th><th class="n">Total</th></tr></thead><tbody>' +
+    r.items.map(function(i){ return '<tr><td>' + esc(i.name) + ' ' + esc([i.size, i.color].filter(Boolean).join(' / ')) + '</td><td class="n">' + i.qty + '</td><td class="n">' + money(i.unit_price) + '</td><td class="n">' + money(i.total) + '</td></tr>'; }).join('') +
+    '</tbody></table><div class="t">Subtotal: ' + money(o.subtotal) + '<br>Discount: ' + money(o.discount) + '<br>Delivery: ' + money(o.delivery_charge) + '<br><b>Total: ' + money(o.grand_total) + '</b><br>Payment: ' + esc(o.payment_label) + ' (' + esc(o.payment_status) + ')' +
+    (o.cod_amount ? '<br><b>Cash to collect: ' + money(o.cod_amount) + '</b>' : '') + '</div><p style="margin-top:30px">Thank you for shopping with ' + esc(brand) + '.</p></body></html>');
+  w.document.close(); w.focus(); setTimeout(function(){ w.print(); }, 300);
+}
+
+/* ---------- receive payment + receipt ---------- */
+function receiveDialog(orderId, due, methods, after){
+  var d = $('dlg'); d.className = '';
+  d.innerHTML = '<form id="f-recv"><h2>Receive payment</h2>' +
+    '<label for="rc-oid">Order number</label><input type="text" id="rc-oid" value="' + esc(orderId) + '"' + (orderId ? ' readonly' : '') + ' required>' +
+    '<label for="rc-amt">Amount received (৳)' + (due ? ' <span class="later">— due ' + money(due) + '</span>' : '') + '</label><input type="text" inputmode="decimal" id="rc-amt" value="' + (due || '') + '" required>' +
+    '<label for="rc-me">Payment method</label><select id="rc-me">' + methods.map(function(m){ return '<option value="' + esc(m.id) + '">' + esc(m.label) + (m.enabled === false ? ' (off for customers)' : '') + '</option>'; }).join('') + '</select>' +
+    '<label for="rc-ref">Transaction ID / reference <span class="later">(optional for cash)</span></label><input type="text" id="rc-ref" maxlength="40">' +
+    '<label for="rc-note">Note <span class="later">(optional)</span></label><input type="text" id="rc-note" maxlength="200" placeholder="e.g. advance, paid at shop">' +
+    '<div class="msg err hidden" id="m-rc" role="alert"></div><div class="row"><button class="btn" type="submit">Save payment</button><button class="btn ghost" type="button" id="rc-x">Cancel</button></div></form>';
+  d.showModal();
+  $('rc-x').onclick = function(){ d.close(); if(after) after(); };
+  $('f-recv').onsubmit = async function(e){
+    e.preventDefault();
+    var btn = e.submitter, m = $('m-rc'); clearNote(m); busy(btn, true, 'Saving…');
+    try {
+      var oid = $('rc-oid').value.trim().toUpperCase();
+      var res = await api('receivePayment', { order_id: oid, amount: $('rc-amt').value.trim(), method: $('rc-me').value, reference: $('rc-ref').value, note: $('rc-note').value });
+      d.innerHTML = '<h2>Payment saved</h2><p>Order ' + esc(oid) + ' is now <b>' + esc(res.payment_status) + '</b>.' + (res.due > 0 ? ' Still due: <b>' + money(res.due) + '</b>.' : ' Nothing is due.') + '</p>' +
+        '<div class="row"><button class="btn" id="rc-print">Print receipt</button><button class="btn ghost" id="rc-done">Done</button></div>';
+      $('rc-done').onclick = function(){ d.close(); if(after) after(); };
+      $('rc-print').onclick = async function(){ try { var full = await api('getOrder', { order_id: oid }); printReceipt(full, res.payment_id); } catch(er){ alert(er.message); } };
+    } catch(err){ note(m, err.message); busy(btn, false); }
+  };
+}
+
+async function printReceipt(r, paymentId){
+  var o = r.order, p = r.payments.filter(function(x){ return x.payment_id === paymentId; })[0];
+  if(!p){ alert('Payment not found.'); return; }
+  var brand = 'TEXFINITY', phone = '', addr = '';
+  try { var s = (await api('getSettings')).settings; brand = s.brand_name || brand; phone = s.phone; addr = s.address; } catch(e){}
+  var w = window.open('', '_blank');
+  if(!w){ alert('Allow pop-ups to print the receipt.'); return; }
+  w.document.write('<!DOCTYPE html><html><head><meta charset="utf-8"><title>Receipt ' + esc(p.payment_id) + '</title><style>body{font:14px/1.6 Arial,sans-serif;padding:24px;color:#111;max-width:560px;margin:auto}h1{margin:0}h2{margin:14px 0 4px}table{width:100%;border-collapse:collapse;margin:12px 0}td{padding:6px 0;border-bottom:1px solid #ddd}td:last-child{text-align:right}.big{font-size:20px;font-weight:bold}.sig{margin-top:44px;display:flex;justify-content:space-between}.sig div{border-top:1px solid #111;padding-top:4px;width:40%;text-align:center}</style></head><body>' +
+    '<h1>' + esc(brand) + '</h1><div>' + esc(addr) + (phone ? ' · ' + esc(phone) : '') + '</div><h2>Money receipt</h2>' +
+    '<table><tr><td>Receipt no.</td><td>' + esc(p.payment_id) + '</td></tr><tr><td>Date</td><td>' + esc(p.created) + '</td></tr><tr><td>Order</td><td>' + esc(o.order_id) + '</td></tr>' +
+    '<tr><td>Received from</td><td>' + esc(o.customer_name) + ' (' + esc(o.mobile) + ')</td></tr><tr><td>Method</td><td>' + esc(p.method) + '</td></tr>' +
+    (p.transaction_id ? '<tr><td>Reference</td><td>' + esc(p.transaction_id) + '</td></tr>' : '') + (p.note ? '<tr><td>Note</td><td>' + esc(p.note) + '</td></tr>' : '') +
+    '<tr><td class="big">Amount received</td><td class="big">' + money(p.amount) + '</td></tr><tr><td>Order total</td><td>' + money(o.grand_total) + '</td></tr><tr><td>Total received so far</td><td>' + money(r.paid) + '</td></tr><tr><td>Balance due</td><td>' + money(r.due) + '</td></tr></table>' +
+    '<div class="sig"><div>Customer</div><div>Received by ' + esc(p.verified_by || '') + '</div></div><p style="margin-top:24px">Thank you.</p></body></html>');
+  w.document.close(); w.focus(); setTimeout(function(){ w.print(); }, 300);
+}
+
+/* ---------- payments ---------- */
+window._pf = window._pf || { status: '', method: '', q: '' };
+async function payments(main){
+  main.innerHTML = '<div class="card">Loading…</div>';
+  try {
+    var f = window._pf, r = await api('listPayments', f), ed = canEdit('payments');
+    function sel(id, val, list, all){ return '<select id="' + id + '"><option value="">' + all + '</option>' + list.map(function(x){ return '<option value="' + esc(x[0]) + '"' + (x[0] === val ? ' selected' : '') + '>' + esc(x[1]) + '</option>'; }).join('') + '</select>'; }
+    main.innerHTML = '<div class="card"><div class="head"><h2>Payments</h2>' + (ed ? '<button class="btn" id="pf-recv">Receive payment</button>' : '') + '</div><div class="frow">' +
+      sel('pf-st', f.status, ['Unpaid','Pending Verification','Paid','Failed','Refunded'].map(function(x){ return [x, x]; }), 'All statuses') +
+      sel('pf-me', f.method, r.methods.map(function(m){ return [m.id, m.label]; }), 'All methods') +
+      '<input type="text" id="pf-q" placeholder="Order, name, mobile or Transaction ID" value="' + esc(f.q) + '"><button class="btn small" id="pf-go">Search</button></div>' +
+      '<div class="table-wrap"><table><thead><tr><th>Order</th><th>Method</th><th>Amount</th><th>Transaction ID</th><th>Status</th><th></th></tr></thead><tbody>' +
+      (r.payments.map(function(p){
+        return '<tr><td><a href="#" data-oid="' + esc(p.order_id) + '">' + esc(p.order_id) + '</a><br><span class="later">' + esc(p.customer_name) + '</span></td><td>' + esc(p.method_label) + '</td><td>' + money(p.amount) + '</td><td>' + esc(p.transaction_id || '—') + '</td>' +
+          '<td><span class="tag ' + stClass(p.status) + '">' + esc(p.status) + '</span></td><td>' + (ed && p.status !== 'Paid' ? '<button class="btn small" data-paid="' + esc(p.payment_id) + '">Mark paid</button> ' : '') + (ed && p.status === 'Pending Verification' ? '<button class="btn small ghost" data-fail="' + esc(p.payment_id) + '">Failed</button> ' : '') + (p.status === 'Paid' ? '<button class="btn small ghost" data-rc="' + esc(p.payment_id) + '" data-ro="' + esc(p.order_id) + '">Receipt</button>' : '') + '</td></tr>';
+      }).join('') || '<tr><td colspan="6" class="later">No payments found.</td></tr>') + '</tbody></table></div></div>';
+    function apply(){ f.status = $('pf-st').value; f.method = $('pf-me').value; f.q = $('pf-q').value; payments(main); }
+    $('pf-go').onclick = apply; $('pf-st').onchange = apply; $('pf-me').onchange = apply; $('pf-q').onkeydown = function(e){ if(e.key === 'Enter') apply(); };
+    if(ed) $('pf-recv').onclick = function(){ receiveDialog('', 0, r.methods, function(){ payments(main); }); };
+    main.querySelectorAll('[data-oid]').forEach(function(a){ a.onclick = function(e){ e.preventDefault(); orderDetail(a.dataset.oid); }; });
+    function setSt(pid, status){ return async function(){ try { await api('setPaymentStatus', { payment_id: pid, status: status }); payments(main); } catch(err){ alert(err.message); } }; }
+    main.querySelectorAll('[data-paid]').forEach(function(b){ b.onclick = setSt(b.dataset.paid, 'Paid'); });
+    main.querySelectorAll('[data-fail]').forEach(function(b){ b.onclick = setSt(b.dataset.fail, 'Failed'); });
+    main.querySelectorAll('[data-rc]').forEach(function(b){ b.onclick = async function(){ try { printReceipt(await api('getOrder', { order_id: b.dataset.ro }), b.dataset.rc); } catch(err){ alert(err.message); } }; });
+  } catch(err){ errBox(main, err); }
+}
+
+/* ---------- expenses ---------- */
+window._ef = window._ef || Object.assign({ category: '', channel: '', q: '' }, rangeOf('month'));
+async function expenses(main){
+  main.innerHTML = '<div class="card">Loading…</div>';
+  try {
+    var f = window._ef, r = await api('listExpenses', f), ed = canEdit('expenses');
+    function st(n, l){ return '<div class="stat"><b>' + n + '</b><span>' + l + '</span></div>'; }
+    main.innerHTML = '<div class="card"><div class="head"><h2>Expenses</h2>' + (ed ? '<button class="btn" id="ex-add">Add expense</button>' : '') + '</div>' +
+      '<p class="later" style="margin-top:0">Running costs like rent, salaries, ads, packaging and courier. Buying stock to sell goes in Purchases, not here.</p>' +
+      '<div class="fchips">' + [['today','Today'],['7','7 days'],['30','30 days'],['month','This month'],['lastmonth','Last month'],['year','This year']].map(function(c){ return '<button data-r="' + c[0] + '" aria-pressed="false">' + c[1] + '</button>'; }).join('') + '</div>' +
+      '<div class="frow"><input type="date" id="ex-f" value="' + esc(r.from) + '" aria-label="From"><input type="date" id="ex-t" value="' + esc(r.to) + '" aria-label="To">' +
+      '<select id="ex-c"><option value="">All categories</option>' + r.categories.map(function(c){ return '<option' + (c.toLowerCase() === String(f.category).toLowerCase() ? ' selected' : '') + '>' + esc(c) + '</option>'; }).join('') + '</select>' +
+      '<select id="ex-ch"><option value="">All (online + offline)</option>' + ['Offline','Online','Shared'].map(function(c){ return '<option' + (c === f.channel ? ' selected' : '') + '>' + c + '</option>'; }).join('') + '</select>' +
+      '<input type="text" id="ex-q" placeholder="Search note or name" value="' + esc(f.q) + '"><button class="btn small" id="ex-go">Show</button></div></div>' +
+      '<div class="stats">' + st(money(r.total), 'Total expenses') + st(r.count, 'Entries') + st(money(r.by_channel.Offline), 'Offline (shop)') + st(money(r.by_channel.Online), 'Online') + st(money(r.by_channel.Shared), 'Shared') + '</div>' +
+      (r.by_category.length ? '<div class="card"><h3 class="sec-t" style="margin-top:0">By category</h3><div class="table-wrap"><table><tbody>' + r.by_category.map(function(c){ return '<tr><td>' + esc(c.name) + '</td><td style="text-align:right">' + money(c.total) + '</td></tr>'; }).join('') + '</tbody></table></div></div>' : '') +
+      '<div class="card"><div class="table-wrap"><table><thead><tr><th>Date</th><th>Category</th><th>Amount</th><th>Where</th><th>Paid</th><th></th></tr></thead><tbody>' +
+      (r.expenses.map(function(e){
+        return '<tr><td>' + esc(e.date) + '</td><td>' + esc(e.category) + (e.note ? '<br><span class="later">' + esc(e.note) + '</span>' : '') + '</td><td><b>' + money(e.amount) + '</b></td><td>' + esc(e.channel) + '</td>' +
+          '<td>' + esc([e.paid_via, e.paid_to].filter(Boolean).join(' · ') || '—') + '<br><span class="later">by ' + esc(e.created_by) + '</span></td><td>' +
+          (ed ? '<button class="btn small ghost" data-ee="' + esc(e.expense_id) + '">Edit</button> ' : '') + (me.role === 'owner' ? '<button class="btn small ghost" data-ed="' + esc(e.expense_id) + '">Delete</button>' : '') + '</td></tr>';
+      }).join('') || '<tr><td colspan="6" class="later">No expenses in this range.</td></tr>') + '</tbody></table></div></div>';
+    function apply(){ f.from = $('ex-f').value; f.to = $('ex-t').value; f.category = $('ex-c').value; f.channel = $('ex-ch').value; f.q = $('ex-q').value; expenses(main); }
+    $('ex-go').onclick = apply; $('ex-c').onchange = apply; $('ex-ch').onchange = apply; $('ex-q').onkeydown = function(e){ if(e.key === 'Enter') apply(); };
+    main.querySelectorAll('[data-r]').forEach(function(b){ b.onclick = function(){ var g = rangeOf(b.dataset.r); f.from = g.from; f.to = g.to; expenses(main); }; });
+    if(ed) $('ex-add').onclick = function(){ expenseForm(null, r.categories); };
+    main.querySelectorAll('[data-ee]').forEach(function(b){ b.onclick = function(){ expenseForm(r.expenses.filter(function(x){ return x.expense_id === b.dataset.ee; })[0], r.categories); }; });
+    main.querySelectorAll('[data-ed]').forEach(function(b){ b.onclick = async function(){
+      if(!confirm('Delete this expense? It stays in the history but is no longer counted.')) return;
+      try { await api('deleteExpense', { expense_id: b.dataset.ed }); expenses(main); } catch(err){ alert(err.message); }
+    }; });
+  } catch(err){ errBox(main, err); }
+}
+function expenseForm(e, cats){
+  var d = $('dlg'); d.className = '';
+  d.innerHTML = '<form id="f-exp"><h2>' + (e ? 'Edit expense' : 'Add expense') + '</h2>' +
+    '<label for="e-date">Date</label><input type="date" id="e-date" value="' + esc(e ? e.date : ymd(new Date())) + '" required>' +
+    '<label for="e-cat">Category</label><input type="text" id="e-cat" list="e-cats" maxlength="40" value="' + esc(e ? e.category : '') + '" placeholder="e.g. Rent" required><datalist id="e-cats">' + cats.map(function(c){ return '<option value="' + esc(c) + '">'; }).join('') + '</datalist>' +
+    '<label for="e-amt">Amount (৳)</label><input type="text" inputmode="decimal" id="e-amt" value="' + esc(e ? e.amount : '') + '" required>' +
+    '<label for="e-ch">Which side of the business?</label><select id="e-ch">' + [['Offline','Offline (physical shop)'],['Online','Online (website, Facebook, delivery)'],['Shared','Shared by both']].map(function(c){ return '<option value="' + c[0] + '"' + (e && e.channel === c[0] ? ' selected' : '') + '>' + c[1] + '</option>'; }).join('') + '</select>' +
+    '<label for="e-via">Paid by <span class="later">(optional)</span></label><input type="text" id="e-via" maxlength="30" value="' + esc(e ? e.paid_via : '') + '" placeholder="Cash, bKash, Bank…">' +
+    '<label for="e-to">Paid to <span class="later">(optional)</span></label><input type="text" id="e-to" maxlength="60" value="' + esc(e ? e.paid_to : '') + '">' +
+    '<label for="e-note">Note <span class="later">(optional)</span></label><input type="text" id="e-note" maxlength="200" value="' + esc(e ? e.note : '') + '">' +
+    '<div class="msg err hidden" id="m-exp" role="alert"></div><div class="row"><button class="btn" type="submit">Save</button><button class="btn ghost" type="button" id="e-x">Cancel</button></div></form>';
+  d.showModal();
+  $('e-x').onclick = function(){ d.close(); };
+  $('f-exp').onsubmit = async function(ev){
+    ev.preventDefault();
+    var btn = ev.submitter, m = $('m-exp'); clearNote(m); busy(btn, true, 'Saving…');
+    try {
+      await api('saveExpense', { expense_id: e ? e.expense_id : '', date: $('e-date').value, category: $('e-cat').value, amount: $('e-amt').value.trim(), channel: $('e-ch').value, paid_via: $('e-via').value, paid_to: $('e-to').value, note: $('e-note').value });
+      d.close(); expenses($('main'));
+    } catch(err){ note(m, err.message); busy(btn, false); }
+  };
+}
+
+/* ---------- payment methods (inside Settings) ---------- */
+function payRow(m, dis){
+  var cash = !m.custom && !m.needs_txn;
+  return '<div class="vrow pmrow" data-pid="' + esc(m.id) + '" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr))">' +
+    '<div><label>Name</label>' + (m.custom ? '<input type="text" class="pm-label" value="' + esc(m.label) + '" maxlength="30" placeholder="e.g. Bank Transfer"' + dis + '>' : '<b>' + esc(m.label) + '</b>') + '</div>' +
+    '<div><label style="display:flex;gap:6px;align-items:center;font-weight:500"><input type="checkbox" class="pm-en"' + (m.enabled ? ' checked' : '') + dis + '> On for customers</label>' +
+      (m.custom ? '<label style="display:flex;gap:6px;align-items:center;font-weight:500"><input type="checkbox" class="pm-tx"' + (m.needs_txn !== false ? ' checked' : '') + dis + '> Ask Transaction ID</label>' : '') + '</div>' +
+    (cash ? '' : '<div><label>' + (m.custom ? 'Account details / number' : 'Receiving number') + '</label><input type="text" class="pm-no" value="' + esc(m.number) + '" maxlength="' + (m.custom ? 200 : 40) + '"' + dis + '></div>') +
+    '<div><label>Note for customers (optional)</label><input type="text" class="pm-nt" value="' + esc(m.note) + '" maxlength="200"' + dis + '></div>' +
+    (m.custom && !dis ? '<div><button type="button" class="btn small ghost pm-del">Remove</button></div>' : '') + '</div>';
+}
+function payHtml(list, dis){
+  return '<h3 style="font-size:1rem;margin-top:22px">Payment methods</h3><p class="later">Turn on the methods you accept. Use “Add another payment method” for anything else, such as a bank account.</p>' +
+    '<div id="pm-rows">' + list.map(function(m){ return payRow(m, dis); }).join('') + '</div>' +
+    (dis ? '' : '<button type="button" class="btn small ghost" id="pm-add">Add another payment method</button>');
+}
+function readPay(){
+  return [].map.call(document.querySelectorAll('#pm-rows .pmrow'), function(r){
+    function q(c){ return r.querySelector(c); }
+    return { id: r.dataset.pid, label: q('.pm-label') ? q('.pm-label').value : '', enabled: q('.pm-en').checked,
+      needs_txn: q('.pm-tx') ? q('.pm-tx').checked : undefined, number: q('.pm-no') ? q('.pm-no').value : '', note: q('.pm-nt').value };
+  });
+}
+
+
+/* ---------- inventory (stock, count, ledger) ---------- */
+window._iv = window._iv || { view: 'stock', q: '', filter: '', lq: '', lt: '', lf: '', lto: '', variant_id: '', vlabel: '' };
+var LTYPES = { stock_in: 'Stock in', stock_out: 'Stock out', adjustment: 'Count / adjust', purchase: 'Purchase', sale: 'Sale', cancel: 'Cancel (restock)', initial: 'Opening stock' };
+
+function subChips(items, cur, attr){
+  return '<div class="fchips">' + items.map(function(c){ return '<button ' + attr + '="' + c[0] + '" aria-pressed="' + (cur === c[0]) + '">' + c[1] + '</button>'; }).join('') + '</div>';
+}
+function methodList(){ return '<datalist id="meths"><option>Cash</option><option>bKash</option><option>Nagad</option><option>Rocket</option><option>Bank</option></datalist>'; }
+
+async function inventory(main){
+  var v = window._iv;
+  main.innerHTML = '<div class="card">Loading…</div>';
+  try {
+    var head = '<div class="head"><h2>Inventory</h2></div>' + subChips([['stock','Stock'],['ledger','Ledger (history)']], v.view, 'data-iv');
+    if(v.view === 'ledger'){ await ledgerView(main, head); return; }
+    var r = await api('listStock', { q: v.q, filter: v.filter }), ed = canEdit('inventory');
+    function st(n, l){ return '<div class="stat"><b>' + n + '</b><span>' + l + '</span></div>'; }
+    function tags(list){ return list.length ? list.map(function(x){ return '<span class="tag" style="margin:2px">' + esc(x.name) + ' · ' + x.units + '</span>'; }).join('') : '<span class="later">—</span>'; }
+    main.innerHTML = '<div class="card">' + head +
+      '<div class="stats">' + st(r.units, 'Units in stock') + st(r.out, 'Out of stock') + st(r.low, 'Low stock') + (r.value != null ? st(money(r.value), 'Stock value (cost)') : '') + '</div>' +
+      '<h3 class="sec-t" style="margin-top:0">Stock by size</h3><div>' + tags(r.by_size) + '</div>' +
+      '<h3 class="sec-t">Stock by color</h3><div>' + tags(r.by_color) + '</div>' +
+      '<div class="frow" style="margin-top:14px"><input type="text" id="iv-q" placeholder="Search product, size, color or SKU" value="' + esc(v.q) + '" style="flex:1">' +
+      '<select id="iv-f">' + [['','All'],['alert','Low or out'],['low','Low only'],['out','Out only']].map(function(o){ return '<option value="' + o[0] + '"' + (v.filter === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select><button class="btn small" id="iv-go">Search</button></div>' +
+      '<div class="table-wrap"><table><thead><tr><th>Product</th><th>Size / color</th><th>SKU</th><th>Stock</th><th></th></tr></thead><tbody>' +
+      (r.rows.map(function(x){
+        return '<tr><td>' + esc(x.product) + '<br><span class="later">' + esc(x.category) + '</span></td><td>' + esc([x.size, x.color].filter(Boolean).join(' / ') || '—') + '</td><td>' + esc(x.sku) + '</td>' +
+          '<td' + (x.status !== 'ok' ? ' class="low"' : '') + '>' + x.stock + (x.status === 'out' ? '<br>out' : x.status === 'low' ? '<br>low' : '') + '</td><td style="white-space:nowrap">' +
+          (ed ? '<button class="btn small" data-mv="in" data-v="' + esc(x.variant_id) + '">Stock in</button> <button class="btn small ghost" data-mv="out" data-v="' + esc(x.variant_id) + '">Stock out</button> <button class="btn small ghost" data-mv="adjust" data-v="' + esc(x.variant_id) + '">Count</button> ' : '') +
+          '<button class="btn small ghost" data-hist="' + esc(x.variant_id) + '">History</button></td></tr>';
+      }).join('') || '<tr><td colspan="5" class="later">Nothing found.</td></tr>') + '</tbody></table></div>' + (r.count > r.rows.length ? '<p class="later">Showing the first ' + r.rows.length + ' of ' + r.count + '. Use search to narrow down.</p>' : '') + '</div>';
+    var rowBy = {}; r.rows.forEach(function(x){ rowBy[x.variant_id] = x; });
+    main.querySelectorAll('[data-iv]').forEach(function(b){ b.onclick = function(){ v.view = b.dataset.iv; inventory(main); }; });
+    function go(){ v.q = $('iv-q').value; v.filter = $('iv-f').value; inventory(main); }
+    $('iv-go').onclick = go; $('iv-f').onchange = go; $('iv-q').onkeydown = function(e){ if(e.key === 'Enter') go(); };
+    main.querySelectorAll('[data-mv]').forEach(function(b){ b.onclick = function(){ moveDialog(rowBy[b.dataset.v], b.dataset.mv); }; });
+    main.querySelectorAll('[data-hist]').forEach(function(b){ b.onclick = function(){ var x = rowBy[b.dataset.hist]; v.view = 'ledger'; v.variant_id = x.variant_id; v.vlabel = x.product + ' ' + [x.size, x.color].filter(Boolean).join(' / '); inventory(main); }; });
+  } catch(err){ errBox(main, err); }
+}
+
+function moveDialog(x, type){
+  var presets = { in: ['Opening stock','Found / recount','Supplier bonus','Customer return (checked)','Other'], out: ['Damaged','Lost','Sample / gift','Personal use','Other'], adjust: ['Stock count','Correction','Other'] };
+  var title = { in: 'Stock in', out: 'Stock out', adjust: 'Count stock' }[type];
+  var qlabel = { in: 'How many to add', out: 'How many to remove', adjust: 'Counted quantity (what you really have now)' }[type];
+  var d = $('dlg'); d.className = '';
+  d.innerHTML = '<form id="f-mv"><h2>' + title + '</h2><p><b>' + esc(x.product) + '</b> ' + esc([x.size, x.color].filter(Boolean).join(' / ')) + '<br><span class="later">SKU ' + esc(x.sku) + ' · in stock now: ' + x.stock + '</span></p>' +
+    '<label for="mv-q">' + qlabel + '</label><input type="text" inputmode="numeric" id="mv-q" required>' +
+    '<label for="mv-r">Reason</label><select id="mv-r">' + presets[type].map(function(p){ return '<option>' + p + '</option>'; }).join('') + '</select>' +
+    '<input type="text" id="mv-ro" class="hidden" maxlength="60" placeholder="Write the reason" style="margin-top:6px">' +
+    '<label for="mv-n">Note (optional)</label><input type="text" id="mv-n" maxlength="150">' +
+    '<div class="msg err hidden" id="m-mv" role="alert"></div><div class="row"><button class="btn" type="submit">Save</button><button class="btn ghost" type="button" id="mv-x">Cancel</button></div></form>';
+  d.showModal();
+  $('mv-x').onclick = function(){ d.close(); };
+  $('mv-r').onchange = function(){ $('mv-ro').classList.toggle('hidden', $('mv-r').value !== 'Other'); };
+  $('f-mv').onsubmit = async function(e){
+    e.preventDefault();
+    var btn = e.submitter, m = $('m-mv'); clearNote(m); busy(btn, true, 'Saving…');
+    var reason = $('mv-r').value === 'Other' ? $('mv-ro').value : $('mv-r').value;
+    try { await api('stockMove', { variant_id: x.variant_id, type: type, qty: $('mv-q').value.trim(), reason: reason, note: $('mv-n').value }); d.close(); inventory($('main')); }
+    catch(err){ note(m, err.message); busy(btn, false); }
+  };
+}
+
+async function ledgerView(main, head){
+  var v = window._iv;
+  var r = await api('stockLedger', { q: v.lq, type: v.lt, from: v.lf, to: v.lto, variant_id: v.variant_id });
+  main.innerHTML = '<div class="card">' + head + (v.variant_id ? '<p class="msg ok">Showing history of <b>' + esc(v.vlabel) + '</b> <button class="link" id="lg-clear" style="margin:0 0 0 8px">Show all</button></p>' : '') +
+    '<div class="frow"><input type="text" id="lg-q" placeholder="Search product, SKU or reason" value="' + esc(v.lq) + '"><select id="lg-t"><option value="">All types</option>' +
+    Object.keys(LTYPES).map(function(k){ return '<option value="' + k + '"' + (v.lt === k ? ' selected' : '') + '>' + LTYPES[k] + '</option>'; }).join('') + '</select>' +
+    '<input type="date" id="lg-f" value="' + esc(v.lf) + '" aria-label="From date"><input type="date" id="lg-to" value="' + esc(v.lto) + '" aria-label="To date"><button class="btn small" id="lg-go">Search</button></div>' +
+    '<div class="table-wrap"><table><thead><tr><th>Time</th><th>Product</th><th>Type</th><th>Change</th><th>Balance</th><th>Reason / ref</th><th>By</th></tr></thead><tbody>' +
+    (r.rows.map(function(x){
+      return '<tr><td>' + esc(x.time) + '</td><td>' + esc(x.product) + '<br><span class="later">' + esc([x.size, x.color].filter(Boolean).join(' / ')) + ' ' + esc(x.sku) + '</span></td><td><span class="tag">' + esc(LTYPES[x.type] || x.type) + '</span></td>' +
+        '<td style="font-weight:600;color:' + (x.qty < 0 ? '#8d2418' : '#1d7a4d') + '">' + (x.qty > 0 ? '+' : '') + x.qty + '</td><td>' + x.balance + '</td><td>' + esc(x.ref) + '</td><td>' + esc(x.user) + '</td></tr>';
+    }).join('') || '<tr><td colspan="7" class="later">No movements found.</td></tr>') + '</tbody></table></div>' + (r.count > r.rows.length ? '<p class="later">Showing the latest ' + r.rows.length + ' of ' + r.count + '. Narrow with a date or search.</p>' : '') + '</div>';
+  main.querySelectorAll('[data-iv]').forEach(function(b){ b.onclick = function(){ v.view = b.dataset.iv; inventory(main); }; });
+  function go(){ v.lq = $('lg-q').value; v.lt = $('lg-t').value; v.lf = $('lg-f').value; v.lto = $('lg-to').value; inventory(main); }
+  $('lg-go').onclick = go; $('lg-t').onchange = go; $('lg-q').onkeydown = function(e){ if(e.key === 'Enter') go(); };
+  if($('lg-clear')) $('lg-clear').onclick = function(){ v.variant_id = ''; v.vlabel = ''; inventory(main); };
+}
+
+/* ---------- purchases and suppliers ---------- */
+window._pv = window._pv || { view: 'list', supplier_id: '', q: '', from: '', to: '', only_due: false };
+
+async function purchases(main){
+  var v = window._pv, ed = canEdit('purchase');
+  main.innerHTML = '<div class="card">Loading…</div>';
+  try {
+    var head = '<div class="head"><h2>Purchases</h2>' + (ed ? '<div><button class="btn small" id="pv-new">New purchase</button> <button class="btn small ghost" id="pv-sup">Add supplier</button></div>' : '') + '</div>' + subChips([['list','Purchases'],['suppliers','Suppliers']], v.view, 'data-pv') + methodList();
+    function st(n, l){ return '<div class="stat"><b>' + n + '</b><span>' + l + '</span></div>'; }
+    if(v.view === 'suppliers'){
+      var s = await api('listSuppliers');
+      main.innerHTML = '<div class="card">' + head + '<div class="table-wrap"><table><thead><tr><th>Supplier</th><th>Phone</th><th>Purchases</th><th>Total</th><th>Paid</th><th>Due</th><th></th></tr></thead><tbody>' +
+        (s.suppliers.map(function(x){
+          return '<tr><td>' + esc(x.name) + (x.status === 'inactive' ? ' <span class="tag disabled">inactive</span>' : '') + '<br><span class="later">' + esc(x.address) + '</span></td><td>' + esc(x.phone || '—') + '</td><td>' + x.purchases + '</td><td>' + money(x.total) + '</td><td>' + money(x.paid) + '</td>' +
+            '<td>' + (x.due > 0 ? '<span class="tag warn">' + money(x.due) + '</span>' : money(0)) + '</td><td style="white-space:nowrap">' +
+            '<button class="btn small ghost" data-sp="' + esc(x.supplier_id) + '">Purchases</button> ' + (ed ? '<button class="btn small ghost" data-se="' + esc(x.supplier_id) + '">Edit</button> ' + (x.due > 0 ? '<button class="btn small" data-spay="' + esc(x.supplier_id) + '">Pay</button>' : '') : '') + '</td></tr>';
+        }).join('') || '<tr><td colspan="7" class="later">No suppliers yet. Add your first supplier.</td></tr>') + '</tbody></table></div></div>';
+      var supBy = {}; s.suppliers.forEach(function(x){ supBy[x.supplier_id] = x; });
+      main.querySelectorAll('[data-sp]').forEach(function(b){ b.onclick = function(){ v.view = 'list'; v.supplier_id = b.dataset.sp; purchases(main); }; });
+      main.querySelectorAll('[data-se]').forEach(function(b){ b.onclick = function(){ supplierForm(supBy[b.dataset.se]); }; });
+      main.querySelectorAll('[data-spay]').forEach(function(b){ b.onclick = function(){ var x = supBy[b.dataset.spay]; payDialog(x.supplier_id, x.name, x.due, '', function(){ purchases(main); }); }; });
+    } else {
+      var r = await api('listPurchases', { supplier_id: v.supplier_id, q: v.q, from: v.from, to: v.to, only_due: v.only_due });
+      var sl = (await api('listSuppliers')).suppliers;
+      main.innerHTML = '<div class="card">' + head + '<div class="stats">' + st(money(r.total), 'Total purchased') + st(money(r.paid), 'Paid') + st(money(r.due), 'Due to suppliers') + st(r.count, 'Purchases') + '</div>' +
+        '<div class="frow"><select id="pv-s"><option value="">All suppliers</option>' + sl.map(function(x){ return '<option value="' + esc(x.supplier_id) + '"' + (v.supplier_id === x.supplier_id ? ' selected' : '') + '>' + esc(x.name) + '</option>'; }).join('') + '</select>' +
+        '<input type="text" id="pv-q" placeholder="Invoice no. or supplier" value="' + esc(v.q) + '"><input type="date" id="pv-f" value="' + esc(v.from) + '" aria-label="From date"><input type="date" id="pv-t" value="' + esc(v.to) + '" aria-label="To date">' +
+        '<label style="display:flex;gap:6px;align-items:center;margin:0;font-weight:500"><input type="checkbox" id="pv-d"' + (v.only_due ? ' checked' : '') + '> Only with due</label><button class="btn small" id="pv-go">Search</button></div>' +
+        '<div class="table-wrap"><table><thead><tr><th>Date</th><th>Supplier</th><th>Invoice</th><th>Units</th><th>Total</th><th>Paid</th><th>Due</th></tr></thead><tbody>' +
+        (r.purchases.map(function(x){
+          return '<tr data-pu="' + esc(x.purchase_id) + '" style="cursor:pointer"><td>' + esc(x.date) + '</td><td>' + esc(x.supplier) + '</td><td>' + esc(x.invoice_no || '—') + '</td><td>' + x.units + '</td><td>' + money(x.total) + '</td><td>' + money(x.paid) + '</td><td>' + (x.due > 0 ? '<span class="tag warn">' + money(x.due) + '</span>' : money(0)) + '</td></tr>';
+        }).join('') || '<tr><td colspan="7" class="later">No purchases found.</td></tr>') + '</tbody></table></div></div>';
+      function go(){ v.supplier_id = $('pv-s').value; v.q = $('pv-q').value; v.from = $('pv-f').value; v.to = $('pv-t').value; v.only_due = $('pv-d').checked; purchases(main); }
+      $('pv-go').onclick = go; $('pv-s').onchange = go; $('pv-d').onchange = go; $('pv-q').onkeydown = function(e){ if(e.key === 'Enter') go(); };
+      main.querySelectorAll('[data-pu]').forEach(function(tr){ tr.onclick = function(){ purchaseDetail(tr.dataset.pu); }; });
+    }
+    main.querySelectorAll('[data-pv]').forEach(function(b){ b.onclick = function(){ v.view = b.dataset.pv; purchases(main); }; });
+    if(ed){ $('pv-new').onclick = function(){ purchaseForm(); }; $('pv-sup').onclick = function(){ supplierForm(null); }; }
+  } catch(err){ errBox(main, err); }
+}
+
+function supplierForm(x){
+  var d = $('dlg'); d.className = '';
+  d.innerHTML = '<form id="f-sup"><h2>' + (x ? 'Edit supplier' : 'Add supplier') + '</h2>' +
+    '<label for="su-n">Supplier name</label><input type="text" id="su-n" value="' + esc(x ? x.name : '') + '" required maxlength="80">' +
+    '<label for="su-p">Phone</label><input type="tel" id="su-p" value="' + esc(x ? x.phone : '') + '">' +
+    '<label for="su-a">Address</label><input type="text" id="su-a" value="' + esc(x ? x.address : '') + '" maxlength="200">' +
+    '<label for="su-o">Note</label><input type="text" id="su-o" value="' + esc(x ? x.note : '') + '" maxlength="200">' +
+    (x ? '<label for="su-s">Status</label><select id="su-s"><option value="active"' + (x.status === 'active' ? ' selected' : '') + '>active</option><option value="inactive"' + (x.status === 'inactive' ? ' selected' : '') + '>inactive</option></select>' : '') +
+    '<div class="msg err hidden" id="m-su" role="alert"></div><div class="row"><button class="btn" type="submit">Save</button><button class="btn ghost" type="button" id="su-x">Cancel</button></div></form>';
+  d.showModal();
+  $('su-x').onclick = function(){ d.close(); };
+  $('f-sup').onsubmit = async function(e){
+    e.preventDefault();
+    var btn = e.submitter, m = $('m-su'); clearNote(m); busy(btn, true, 'Saving…');
+    try { await api('saveSupplier', { supplier_id: x ? x.supplier_id : '', name: $('su-n').value, phone: $('su-p').value, address: $('su-a').value, note: $('su-o').value, status: x ? $('su-s').value : 'active' }); d.close(); window._pv.view = 'suppliers'; purchases($('main')); }
+    catch(err){ note(m, err.message); busy(btn, false); }
+  };
+}
+
+function payDialog(supplierId, name, due, purchaseId, after){
+  var d = $('dlg'); d.className = '';
+  d.innerHTML = '<form id="f-sp"><h2>Pay supplier</h2><p><b>' + esc(name) + '</b><br><span class="later">Due: ' + money(due) + (purchaseId ? ' (this purchase)' : ' (oldest purchases are paid first)') + '</span></p>' + methodList() +
+    '<label for="sp-a">Amount (৳)</label><input type="text" inputmode="decimal" id="sp-a" value="' + due + '" required>' +
+    '<label for="sp-m">Paid by</label><input type="text" id="sp-m" list="meths" placeholder="Cash, bKash, Bank…" required maxlength="30">' +
+    '<label for="sp-n">Note (optional)</label><input type="text" id="sp-n" maxlength="200">' +
+    '<div class="msg err hidden" id="m-sp" role="alert"></div><div class="row"><button class="btn" type="submit">Save payment</button><button class="btn ghost" type="button" id="sp-x">Cancel</button></div></form>';
+  d.showModal();
+  $('sp-x').onclick = function(){ d.close(); };
+  $('f-sp').onsubmit = async function(e){
+    e.preventDefault();
+    var btn = e.submitter, m = $('m-sp'); clearNote(m); busy(btn, true, 'Saving…');
+    try { await api('paySupplier', { supplier_id: supplierId, purchase_id: purchaseId, amount: $('sp-a').value.trim(), method: $('sp-m').value, note: $('sp-n').value }); d.close(); if(after) after(); }
+    catch(err){ note(m, err.message); busy(btn, false); }
+  };
+}
+
+async function purchaseDetail(id){
+  var r;
+  try { r = await api('getPurchase', { purchase_id: id }); } catch(err){ alert(err.message); return; }
+  var p = r.purchase, ed = canEdit('purchase');
+  var d = $('dlg'); d.className = 'wide';
+  d.innerHTML = '<h2>' + esc(p.supplier) + ' <span class="later" style="font-size:1rem">' + esc(p.date) + '</span></h2>' +
+    '<div class="kv"><span>Purchase no.</span><span>' + esc(p.purchase_id) + '</span><span>Invoice no.</span><span>' + esc(p.invoice_no || '—') + '</span><span>Entered by</span><span>' + esc(p.created_by) + '</span>' + (p.note ? '<span>Note</span><span>' + esc(p.note) + '</span>' : '') + '</div>' +
+    '<h3 class="sec-t">Items</h3><div class="table-wrap"><table><thead><tr><th>Item</th><th>Qty</th><th>Price</th><th>Total</th></tr></thead><tbody>' +
+    r.items.map(function(i){ return '<tr><td>' + esc(i.name) + '<br><span class="later">' + esc(i.sku) + '</span></td><td>' + i.qty + '</td><td>' + money(i.unit_cost) + '</td><td>' + money(i.total) + '</td></tr>'; }).join('') + '</tbody></table></div>' +
+    '<div class="kv" style="margin-top:8px"><span><b>Total</b></span><span><b>' + money(p.total) + '</b></span><span>Paid</span><span>' + money(p.paid) + '</span><span><b>Due</b></span><span><b>' + money(p.due) + '</b></span></div>' +
+    '<h3 class="sec-t">Payments</h3>' + (r.payments.length ? '<div class="table-wrap"><table><tbody>' + r.payments.map(function(x){ return '<tr><td>' + esc(x.time) + '</td><td>' + money(x.amount) + '</td><td>' + esc(x.method) + '</td><td>' + esc(x.note) + '</td><td>' + esc(x.by) + '</td></tr>'; }).join('') + '</tbody></table></div>' : '<p class="later">No payments yet.</p>') +
+    '<div class="row">' + (ed && p.due > 0 ? '<button class="btn" id="pd-pay">Pay supplier</button>' : '') + '<button class="btn ghost" id="pd-x">Close</button></div>';
+  d.showModal();
+  $('pd-x').onclick = function(){ d.close(); };
+  if($('pd-pay')) $('pd-pay').onclick = function(){ payDialog(p.supplier_id, p.supplier, p.due, p.purchase_id, function(){ purchases($('main')); }); };
+}
+
+async function purchaseForm(){
+  var o;
+  try { o = await api('purchaseOptions'); } catch(err){ alert(err.message); return; }
+  if(!o.suppliers.length){ alert('Add a supplier first (Purchases → Add supplier).'); return; }
+  var byLabel = {}, byId = {};
+  o.variants.forEach(function(v){ byLabel[v.label] = v; byId[v.variant_id] = v; });
+  var d = $('dlg'); d.className = 'wide';
+  function row(){
+    return '<div class="vrow prow" style="grid-template-columns:3fr 1fr 1fr auto"><div><label>Item (type to search)</label><input type="text" class="pi-l" list="vlist" placeholder="Product | size / color | SKU"><span class="later pi-info" style="font-size:.78rem"></span></div>' +
+      '<div><label>Qty</label><input type="text" inputmode="numeric" class="pi-q"></div><div><label>Price each (৳)</label><input type="text" inputmode="decimal" class="pi-c"></div><div><button type="button" class="btn small ghost pi-del">✕</button></div></div>';
+  }
+  d.innerHTML = '<form id="f-pu"><h2>New purchase</h2>' + methodList() + '<datalist id="vlist">' + o.variants.map(function(v){ return '<option value="' + esc(v.label) + '">'; }).join('') + '</datalist>' +
+    '<div class="two"><div><label for="pu-s">Supplier</label><select id="pu-s">' + o.suppliers.map(function(s){ return '<option value="' + esc(s.supplier_id) + '"' + (window._pv.supplier_id === s.supplier_id ? ' selected' : '') + '>' + esc(s.name) + '</option>'; }).join('') + '</select></div>' +
+    '<div><label for="pu-d">Date</label><input type="date" id="pu-d" value="' + ymd(new Date()) + '"></div><div><label for="pu-i">Supplier invoice no. (optional)</label><input type="text" id="pu-i" maxlength="40"></div></div>' +
+    '<h3 class="sec-t">Items</h3><div id="pu-rows">' + row() + '</div><button type="button" class="btn small ghost" id="pu-add">Add another item</button>' +
+    '<p style="margin:12px 0 0"><b>Total: <span id="pu-total">৳0</span></b></p>' +
+    '<div class="two"><div><label for="pu-p">Paid now (৳)</label><input type="text" inputmode="decimal" id="pu-p" placeholder="0"></div><div><label for="pu-m">Paid by</label><input type="text" id="pu-m" list="meths" placeholder="Cash, bKash, Bank…" maxlength="30"></div></div>' +
+    '<label for="pu-n">Note (optional)</label><input type="text" id="pu-n" maxlength="200">' +
+    '<p class="later">Stock goes up and the product cost price is updated (average of what you had and what you bought). Check the numbers before saving.</p>' +
+    '<div class="msg err hidden" id="m-pu" role="alert"></div><div class="row"><button class="btn" type="submit">Save purchase</button><button class="btn ghost" type="button" id="pu-x">Cancel</button></div></form>';
+  d.showModal();
+  function recalc(){
+    var t = 0; d.querySelectorAll('.prow').forEach(function(r){ t += (Number(r.querySelector('.pi-q').value) || 0) * (Number(r.querySelector('.pi-c').value) || 0); });
+    $('pu-total').textContent = money(Math.round(t * 100) / 100);
+  }
+  $('pu-x').onclick = function(){ d.close(); };
+  $('pu-add').onclick = function(){ $('pu-rows').insertAdjacentHTML('beforeend', row()); };
+  $('pu-rows').oninput = function(e){
+    var r = e.target.closest('.prow'); if(!r) return;
+    if(e.target.classList.contains('pi-l')){
+      var v = byLabel[e.target.value];
+      r.querySelector('.pi-info').textContent = v ? 'In stock: ' + v.stock + (v.cost != null ? ' · current cost ' + money(v.cost) : '') : '';
+      if(v && v.cost != null && !r.querySelector('.pi-c').value) r.querySelector('.pi-c').value = v.cost;
+    }
+    recalc();
+  };
+  $('pu-rows').onclick = function(e){
+    if(!e.target.classList.contains('pi-del')) return;
+    if($('pu-rows').children.length < 2){ note($('m-pu'), 'A purchase needs at least one item.'); return; }
+    e.target.closest('.prow').remove(); recalc();
+  };
+  $('f-pu').onsubmit = async function(e){
+    e.preventDefault();
+    var btn = e.submitter, m = $('m-pu'); clearNote(m);
+    var items = [], bad = '';
+    d.querySelectorAll('.prow').forEach(function(r){
+      var v = byLabel[r.querySelector('.pi-l').value];
+      if(!v) bad = 'Choose every item from the list (start typing the product name).';
+      items.push({ variant_id: v ? v.variant_id : '', qty: r.querySelector('.pi-q').value.trim(), unit_cost: r.querySelector('.pi-c').value.trim() });
+    });
+    if(bad){ note(m, bad); return; }
+    busy(btn, true, 'Saving…');
+    try {
+      await api('savePurchase', { supplier_id: $('pu-s').value, date: $('pu-d').value, invoice_no: $('pu-i').value, items: items, paid: $('pu-p').value.trim(), method: $('pu-m').value, note: $('pu-n').value });
+      d.close(); window._pv.view = 'list'; purchases($('main'));
+    } catch(err){ note(m, err.message); busy(btn, false); }
+  };
+}
+
+/* restore session on load */
+(async function(){
+  if(sessionStorage.getItem('tx_token')){
+    try { var r = await api('me'); me = r.user; enter(); return; } catch(e){}
+  }
+  show('v-login');
+})();
+})();
+</script>
+</body>
+</html>
